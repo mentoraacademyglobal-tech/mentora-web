@@ -163,23 +163,6 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{mo
       delete fields.class_id;
     }
 
-    if (module === 'exam-questions' && fields.correct_answer !== undefined) {
-      try {
-        const answer = JSON.parse(String(fields.correct_answer));
-        if (
-          typeof answer.value !== 'string' ||
-          !Array.isArray(answer.options) ||
-          answer.options.length < 2 ||
-          !answer.options.includes(answer.value)
-        ) {
-          throw new Error('invalid');
-        }
-        fields.correct_answer = answer;
-      } catch {
-        return NextResponse.json({error: 'Answer key JSON requires options and a matching value'}, {status: 400});
-      }
-    }
-
     let newMeetingUrl: string | null = null;
     if (module === 'lessons') {
       if (typeof fields.join_url === 'string' && fields.join_url.trim()) newMeetingUrl = fields.join_url;
@@ -240,7 +223,7 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{mo
       .single();
 
     if (error) return NextResponse.json({error: error.message}, {status: 400});
-    return NextResponse.json(data);
+    return NextResponse.json(module==='exam-questions'?{id}:data);
   } catch (e) {
     return NextResponse.json({error: e instanceof Error ? e.message : 'Invalid input'}, {status: 400});
   }

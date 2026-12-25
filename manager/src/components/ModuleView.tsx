@@ -1,9 +1,9 @@
 'use client';
 import {optimizeUpload} from '@/lib/optimizeUpload';
 import Link from 'next/link';
-import {useCallback,useEffect,useRef,useState} from 'react';
+import {useReducer,useCallback,useEffect,useRef,useState} from 'react';
 import {Search,ChevronLeft,ChevronRight,Loader2,PencilLine,ExternalLink,CheckCircle2,XCircle,RefreshCw,Plus,Eye,Sparkles} from 'lucide-react';
-import {editValue,uploadCategory} from '@/lib/formValues';
+import {editValue,uploadCategory,localToUtc,validPage} from '@/lib/formValues';
 import type {Module,Column} from '@/lib/modules';
 
 type Row = Record<string,unknown>;
@@ -57,6 +57,7 @@ export default function ModuleView({mod}:{mod:Module}){
 
 
   const loadSequence=useRef(0);
+  const [revision,refresh]=useReducer((n:number)=>n+1,0);
   const load=useCallback(async()=>{
     const sequence=++loadSequence.current;
     setLoading(true);setError('');
@@ -67,15 +68,28 @@ export default function ModuleView({mod}:{mod:Module}){
       if(statusFilter!=='all')params.set('status',statusFilter);
       const r=await fetch(`/api/manager/${mod.slug}?${params}`,{cache:'no-store'});
       const j=await r.json();
+      if(sequence!==loadSequence.current)return;
+      // PostgREST may reject an offset beyond the last row after an archive.
+      if(!r.ok && j.code==='PGRST103' && page>1){
+        params.set('page','1');
+        const first=await fetch(`/api/manager/${mod.slug}?${params}`,{cache:'no-store'});
+        const body=await first.json();
+        if(sequence!==loadSequence.current)return;
+        if(!first.ok)throw new Error(body.error||'Failed to load');
+        setPage(validPage(page-1,body.count,limit));
+        return;
+      }
       if(!r.ok)throw new Error(j.error||'Failed to load');
-      if(sequence===loadSequence.current)setData(j);
+      const target=validPage(page,j.count,limit);
+      if(target!==page){setPage(target);return;}
+      setData(j);
     }catch(e){if(sequence===loadSequence.current){setData(null);setError(e instanceof Error?e.message:'Failed to load data');}}
     finally{if(sequence===loadSequence.current)setLoading(false);}
   },[mod.slug,page,limit,debouncedSearch,statusFilter]);
 
   useEffect(()=>{// The loader only updates state after awaiting the network response.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();},[load]);
+    void load();},[load,revision]);
 
   const totalPages=data?Math.max(1,Math.ceil(data.count/limit)):1;
 
@@ -112,10 +126,11 @@ export default function ModuleView({mod}:{mod:Module}){
       for(const f of mod.fields){
         if(f.readonly)continue;
         const v=fields[f.key];
+        if(!form.creating && f.key==='correct_answer' && !v)continue;
         if(!form.creating && mod.slug==='recordings' && f.key==='youtube_video_id' && !v)continue;
         if(f.type==='number')payload[f.key]=v===''||v==null?null:Number(v);
         else if(v===''||v==null)payload[f.key]=null;
-        else payload[f.key]=v;
+        else payload[f.key]=f.type==='datetime-local'?localToUtc(String(v)):v;
       }
       const id=form.row?.id??form.row?.user_id;
       const url=`/api/manager/${mod.slug}${!form.creating&&id?`/${id}`:''}`;
@@ -124,7 +139,7 @@ export default function ModuleView({mod}:{mod:Module}){
       const j=await r.json();
       if(!r.ok)throw new Error(j.error||'Save failed');
       setNotice(form.creating?'Record created.':'Record updated.');
-      closeForm();await load();
+      closeForm();refresh();
     }catch(e){setFormError(e instanceof Error?e.message:'Save failed');}
     finally{setSaving(false);}
   }
@@ -140,7 +155,7 @@ export default function ModuleView({mod}:{mod:Module}){
     try{
       const r=await fetch(`/api/manager/${mod.slug}/${rowId}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:approved?'approved':'rejected',reason})});
       const j=await r.json();if(!r.ok)throw new Error(j.error||'Action failed');
-      setNotice(approved?(mod.slug==='tute-orders' && deliveryMethod==='courier'?'Payment approved. The tute is ready for dispatch.':'Transaction approved.'):'Transaction rejected.');await load();
+      setNotice(approved?(mod.slug==='tute-orders' && deliveryMethod==='courier'?'Payment approved. The tute is ready for dispatch.':'Transaction approved.'):'Transaction rejected.');refresh();
     }catch(e){setError(e instanceof Error?e.message:'Action failed');}
     finally{setApproveId(null);}
   }
@@ -153,7 +168,7 @@ export default function ModuleView({mod}:{mod:Module}){
     try{
       const r=await fetch(`/api/manager/${mod.slug}/${id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:'archived'})});
       const j=await r.json();if(!r.ok)throw new Error(j.error||'Archive failed');
-      setNotice('Record archived.');await load();
+      setNotice('Record archived.');refresh();
     }catch(e){setError(e instanceof Error?e.message:'Archive failed');}
     finally{setSaving(false);}
   }
@@ -182,11 +197,12 @@ export default function ModuleView({mod}:{mod:Module}){
       );
     }
     if(f.type==='textarea'){
+      const keepKey=f.key==='correct_answer' && !form.creating;
       return(
         <div className="form-field form-field-wide" key={f.key}>
-          <label htmlFor={`mf-${f.key}`}>{f.label}{f.required&&<span className="required"> *</span>}</label>
-          <textarea id={`mf-${f.key}`} rows={3} maxLength={5000} required={f.required && !(mod.slug==='recordings' && f.key==='youtube_video_id' && !form.creating)} value={String(v??'')} onChange={e=>setField(f.key,e.target.value)}/>
-          {f.hint&&<small>{f.hint}</small>}
+          <label htmlFor={`mf-${f.key}`}>{f.label}{f.required&&!keepKey&&<span className="required"> *</span>}</label>
+          <textarea id={`mf-${f.key}`} rows={3} maxLength={5000} required={f.required && !keepKey} value={String(v??'')} onChange={e=>setField(f.key,e.target.value)}/>
+          {f.hint&&<small>{keepKey?'Leave blank to keep the current answer key. ':''}{f.hint}</small>}
         </div>
       );
     }
@@ -208,6 +224,7 @@ export default function ModuleView({mod}:{mod:Module}){
         <input
           id={`mf-${f.key}`}
           type={f.type==='number'?'number':f.type==='email'?'email':f.type==='url'?'url':f.type==='date'?'date':f.type==='datetime-local'?'datetime-local':'text'}
+          step={f.type==='datetime-local'?'any':undefined}
           required={f.required && !(mod.slug==='recordings' && f.key==='youtube_video_id' && !form.creating)}
           min={f.min}
           max={f.max}
@@ -456,7 +473,7 @@ export default function ModuleView({mod}:{mod:Module}){
                                       const json=await res.json();
                                       if(!res.ok)throw new Error(json.error||'Adjustment failed');
                                       setNotice(`${mod.reward} balance updated successfully.`);
-                                      await load();
+                                      refresh();
                                     }catch(e){
                                       setError(e instanceof Error?e.message:'Adjustment failed');
                                     }
@@ -501,9 +518,9 @@ export default function ModuleView({mod}:{mod:Module}){
               <div className="table-bottom">
                 <span>Showing {(page-1)*limit+1}–{Math.min(page*limit,data.count)} of {data.count}</span>
                 <div className="pagination">
-                  <button disabled={page<=1} onClick={()=>setPage(p=>p-1)} aria-label="Previous page"><ChevronLeft size={15}/></button>
+                  <button disabled={page<=1} onClick={()=>setPage(p=>Math.max(1,p-1))} aria-label="Previous page"><ChevronLeft size={15}/></button>
                   <span>Page {page} of {totalPages}</span>
-                  <button disabled={page>=totalPages} onClick={()=>setPage(p=>p+1)} aria-label="Next page"><ChevronRight size={15}/></button>
+                  <button disabled={page>=totalPages} onClick={()=>setPage(p=>Math.min(totalPages,p+1))} aria-label="Next page"><ChevronRight size={15}/></button>
                 </div>
               </div>
             </>

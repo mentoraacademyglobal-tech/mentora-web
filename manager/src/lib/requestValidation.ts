@@ -29,6 +29,10 @@ export function parseFields(m:Module,body:unknown,create = false):Record<string,
    try {out[key]=parseSubjectMarks(val ?? []);}catch {throw new Error('Subject marks must be a JSON array with a subject and valid numeric marks for each row');}
    continue;
   }
+  if(m.slug==='exam-questions' && key==='correct_answer'){
+   out[key]=parseAnswer(val);
+   continue;
+  }
   if(val==null){out[key]=null;continue;}
   if(field.type==='number'){
    if(typeof val!=='number'||!Number.isFinite(val)||val < (field.min ?? 0) || (field.max !== undefined && val > field.max))throw new Error(`Invalid number: ${key}`);
@@ -37,9 +41,21 @@ export function parseFields(m:Module,body:unknown,create = false):Record<string,
    if(typeof val!=='string'||val.length>5000)throw new Error(`Invalid text: ${key}`);
    if(field.type==='select'&&field.options&&!field.options.includes(val))throw new Error(`Invalid selection: ${key}`);
    if(field.type==='url'&&val && !/^https:\/\//i.test(val))throw new Error(`URL must use HTTPS: ${key}`);
-   if(field.type==='datetime-local'&&val&&!Number.isFinite(new Date(val).valueOf()))throw new Error(`Invalid timestamp: ${key}`);
+   if(field.type==='datetime-local'&&val&&!z.iso.datetime({offset:true}).safeParse(val).success)throw new Error(`Invalid timestamp: ${key}`);
    out[key]=field.type==='datetime-local'&&val?new Date(val).toISOString():val;
   }
  }
  return out;
+}
+
+const answerSchema = z.object({
+ options: z.array(z.string().max(300).refine(v=>v.trim().length>0)).min(2),
+ value: z.string().max(300),
+}).refine(answer=>answer.options.includes(answer.value));
+
+export function parseAnswer(raw:unknown) {
+ try {
+  if(typeof raw==='string' && raw.length<=5000) return answerSchema.parse(JSON.parse(raw));
+ } catch { /* Return the same message for invalid JSON and invalid options. */ }
+ throw new Error('Enter an answer key with at least two text options (up to 300 characters each) and a matching value.');
 }

@@ -1,3 +1,5 @@
+import { allRows } from "@/lib/allRows";
+import QueryFailure from "@/components/ui/QueryFailure";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
@@ -11,7 +13,7 @@ type Product = { id: string; name: string; description: string | null; price: nu
 export default async function StorePage({ searchParams }: { searchParams: Promise<{ q?: string; category?: string }> }) {
   const { q = "", category = "all" } = await searchParams;
   const { supabase, user } = await requireUser();
-  const { data: membership } = await supabase
+  const { data: membership, error: membershipError } = await supabase
     .from("memberships")
     .select("organisation_id")
     .eq("user_id", user.id)
@@ -20,10 +22,12 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
     .order("created_at")
     .limit(1)
     .maybeSingle();
+  if (membershipError) return <QueryFailure section="your membership" />;
 
-  const {data: contact} = await supabase.from('profiles').select('full_name,phone').eq('id',user.id).maybeSingle();
+  const {data: contact, error: contactError} = await supabase.from('profiles').select('full_name,phone').eq('id',user.id).maybeSingle();
   const registration = membership ? await supabase.from('student_registration_details')
     .select('address').eq('organisation_id',membership.organisation_id).eq('user_id',user.id).maybeSingle() : null;
+  if (contactError || registration?.error) return <QueryFailure section="your order details" />;
   const sources = [
     { table: "mm_tutes", title: "Study notes & tutes", key: "tutes", icon: "file" },
     { table: "mm_products", title: "Merchandise", key: "merchandise", icon: "cash" },
@@ -33,17 +37,18 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
   const groups = await Promise.all(
     sources.map(async source => {
       if (!membership) return { ...source, items: [] as Product[], ready: false };
-      const { data, error } = await supabase
+      const { data, error } = await allRows((from,to) => supabase
         .from(source.table)
-        .select("id,name,description,price,status")
+        .select("id,name,description,price,status", {count:"exact"})
         .eq("organisation_id", membership.organisation_id)
         .in("status", ["active", "published"])
         .order("created_at", { ascending: false })
-        .limit(80);
+        .order("id").range(from,to));
       return { ...source, items: (data ?? []) as Product[], ready: !error };
     })
   );
 
+  if (membership && groups.some(group => !group.ready)) return <QueryFailure section="the store" />;
   const visible = groups
     .filter(group => category === "all" || group.key === category)
     .map(group => ({

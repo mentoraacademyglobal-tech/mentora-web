@@ -21,13 +21,15 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     .eq("video_id", id)
     .eq("student_id", user.id)
     .is("revoked_at", null)
+    .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
+    .limit(1)
     .maybeSingle();
 
   if (entErr || !entitlement) {
     return NextResponse.json({ error: "You do not have an active entitlement to this on-demand video." }, { status: 403, headers: NO_STORE });
   }
 
-  if (entitlement.expires_at && Date.parse(entitlement.expires_at) < Date.now()) {
+  if (entitlement.expires_at && Date.parse(entitlement.expires_at) <= Date.now()) {
     return NextResponse.json({ error: "Access to this on-demand video has expired." }, { status: 403, headers: NO_STORE });
   }
 

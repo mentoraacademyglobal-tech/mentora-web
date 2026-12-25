@@ -12,7 +12,7 @@ const directoryRole:Record<string,string[]>={
   admins:['super_admin','admin','academic_admin','finance_admin','content_manager','inventory_manager','teacher']
 };
 function failed(error:{message:string;code?:string}){
- return NextResponse.json({error:error.code==='42P01'?'Module storage is not provisioned. Apply the reviewed Mentora extension migration in staging first.':error.message},{status:400});
+ return NextResponse.json({code:error.code,error:error.code==='42P01'?'Module storage is not provisioned. Apply the reviewed Mentora extension migration in staging first.':error.message},{status:400});
 }
 export async function GET(request:NextRequest,{params}:{params:Promise<{module:string}>}){
  const {module}=await params;const ctx=await managerContext(module);if(ctx.error||!ctx.module||!ctx.auth)return ctx.error!;
@@ -23,22 +23,13 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{module:s
  const search=(searchParams.get('search')||'').slice(0,100).trim();
  const status=(searchParams.get('status')||'all').trim();
  if(directoryRole[module]){
-   // Search the canonical profiles first; then restrict to the requested membership role.
-   let ids:string[]|undefined;
-   if(search){
-     const term=search.replace(/[%_,.()\\]/g,'').trim();
-     if(!term)return NextResponse.json({rows:[],count:0});
-     const {data:matches,error:profileError}=await ctx.auth.supabase.from('profiles').select('id')
-       .or(`full_name.ilike.%${term}%,phone.ilike.%${term}%`).limit(200);
-     if(profileError)return failed(profileError);
-     ids=(matches??[]).map(x=>x.id);
-     if(!ids.length)return NextResponse.json({rows:[],count:0});
-   }
+   const term=search.replace(/[%_*"\\]/g,'').trim();
+   if(search&&!term)return NextResponse.json({rows:[],count:0});
    let q=ctx.auth.supabase.from('memberships')
-      .select('id,user_id,role,created_at,profiles(full_name,phone,email)',{count:'exact'})
+      .select(term?'id,user_id,role,created_at,profiles!inner(full_name,phone,email)':'id,user_id,role,created_at,profiles(full_name,phone,email)',{count:'exact'})
       .eq('organisation_id',ctx.auth.organisationId!).in('role',directoryRole[module]);
-   if(ids)q=q.in('user_id',ids);
-   const {data,error,count}=await q.order('created_at',{ascending:false}).range((page-1)*limit,page*limit-1);
+   if(term)q=q.or(`full_name.ilike."%${term}%",phone.ilike."%${term}%",email.ilike."%${term}%"`,{referencedTable:'profiles'});
+   const {data,error,count}=await q.order('created_at',{ascending:false}).order('id').range((page-1)*limit,page*limit-1);
    if(error)return failed(error);
    const rows=(data??[]).map(m=>{
      const p=Array.isArray(m.profiles)?m.profiles[0]:m.profiles;
@@ -84,7 +75,7 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{module:s
    return NextResponse.json({rows, count: count ?? 0});
  }
 
- let q=ctx.auth.supabase.from(ctx.module.table).select(module==='courses'?'*,subjects(name)':'*',{count:'exact'});
+ let q=ctx.auth.supabase.from(ctx.module.table).select(module==='courses'?'*,subjects(name)':module==='exam-questions'?'id,prompt,question_type,exam_id,marks,display_order':'*',{count:'exact'});
  // Every domain table is tenant-scoped; memberships use dedicated handling.
  if(module==='roles')q=q.eq('organisation_id',ctx.auth.organisationId!);
  else if(ctx.module.table!=='subjects'&&ctx.module.table!=='syllabus_versions'&&ctx.module.table!=='syllabus_nodes')q=q.eq('organisation_id',ctx.auth.organisationId!);
@@ -140,13 +131,6 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{module:
    const {data:exam}=await ctx.auth.supabase.from('mm_exams').select('id').eq('id',String(fields.exam_id))
      .eq('organisation_id',orgId).maybeSingle();
    if(!exam)return NextResponse.json({error:'Exam does not belong to this academy'},{status:400});
-   try {
-     const answer=typeof fields.correct_answer==='string'?JSON.parse(fields.correct_answer):null;
-     if(!answer||typeof answer.value!=='string'||!Array.isArray(answer.options)||answer.options.length<2
-       ||answer.options.some((v:unknown)=>typeof v!=='string'||v.length>300)
-       ||!answer.options.includes(answer.value))throw new Error('invalid');
-     fields.correct_answer=answer;
-   }catch{return NextResponse.json({error:'Answer key must be valid JSON with options and a matching value'},{status:400});}
  }
  if(module==='invites'){
    if (!['student','teacher'].includes(String(fields.role||'')))
@@ -228,5 +212,5 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{module:
    const {error:linkError}=await ctx.auth.supabase.from('session_meetings').insert({session_id:data.id,organisation_id:orgId,join_url:meetingUrl});
    if(linkError){await ctx.auth.supabase.from('sessions').delete().eq('id',data.id);return failed(linkError);}
  }
- return NextResponse.json(data,{status:201});
+ return NextResponse.json(module==='exam-questions'?{id:data.id}:data,{status:201});
 }

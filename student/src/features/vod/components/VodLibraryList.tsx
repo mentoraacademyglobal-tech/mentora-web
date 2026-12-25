@@ -13,13 +13,19 @@ type VideoItem = {
 };
 
 export default function VodLibraryList({
+  initialId,
   videos,
   studentName,
 }: {
+  initialId?: string;
   videos: VideoItem[];
   studentName: string;
 }) {
-  const [activeVideo, setActiveVideo] = useState<{ id: string; title: string } | null>(null);
+  const [activeVideo, setActiveVideo] = useState<{ id: string; title: string } | null>(() => {
+    const item = videos.find(v => v.video_id === initialId);
+    const video = Array.isArray(item?.mm_videos) ? item.mm_videos[0] : item?.mm_videos;
+    return item && video ? {id:item.video_id, title:video.name} : null;
+  });
 
   return (
     <div className="space-y-2">
@@ -43,6 +49,7 @@ export default function VodLibraryList({
               </div>
             </div>
             <button
+              disabled={!vidObj}
               onClick={() => setActiveVideo({ id: v.video_id, title })}
               className="student-action student-action-primary text-xs"
             >

@@ -1,3 +1,5 @@
+import { allRows } from "@/lib/allRows";
+import QueryFailure from "@/components/ui/QueryFailure";
 import { one } from "@/lib/relations";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -33,13 +35,16 @@ export default async function PurchasesPage({
 }) {
   const { type = "all" } = await searchParams;
   const { supabase, user } = await requireUser();
-  const { data: member } = await supabase
+  const { data: member, error: membershipError } = await supabase
     .from("memberships")
     .select("organisation_id")
     .eq("user_id", user.id)
     .eq("role", "student")
+    .eq("status", "active")
+    .order("created_at")
     .limit(1)
     .maybeSingle();
+  if (membershipError) return <QueryFailure section="your membership" />;
 
   const items: PurchaseItem[] = [];
 
@@ -47,13 +52,14 @@ export default async function PurchasesPage({
     const orgId = member.organisation_id;
 
     // 1. Invoices
-    const { data: invoices } = await supabase
+    const { data: invoices, error: invoicesError } = await allRows((from,to) => supabase
       .from("mm_invoices")
-      .select("id, invoice_no, course_id, amount, status, payment_method, payment_proof_path, rejection_reason, created_at, classes(name)")
+      .select("id, invoice_no, course_id, amount, status, payment_method, payment_proof_path, rejection_reason, created_at, classes(name)", {count:"exact"})
       .eq("student_id", user.id)
       .eq("organisation_id", orgId)
       .order("created_at", { ascending: false })
-      .limit(50);
+      .order("id").range(from,to));
+    if (invoicesError) return <QueryFailure section="your purchase history" />;
 
     (invoices ?? []).forEach((inv) => {
       const clsName = one(inv.classes)?.name;
@@ -75,13 +81,14 @@ export default async function PurchasesPage({
     });
 
     // 2. Recording orders
-    const { data: recOrders } = await supabase
+    const { data: recOrders, error: recOrdersError } = await allRows((from,to) => supabase
       .from("mm_recording_orders")
-      .select("id, order_no, recording_id, amount, status, rejection_reason, created_at, recordings(title, class_id)")
+      .select("id, order_no, recording_id, amount, status, rejection_reason, created_at, recordings(title, class_id)", {count:"exact"})
       .eq("student_id", user.id)
       .eq("organisation_id", orgId)
       .order("created_at", { ascending: false })
-      .limit(50);
+      .order("id").range(from,to));
+    if (recOrdersError) return <QueryFailure section="your purchase history" />;
 
     (recOrders ?? []).forEach((ro) => {
       const rec = Array.isArray(ro.recordings) ? ro.recordings[0] : ro.recordings;
@@ -102,13 +109,14 @@ export default async function PurchasesPage({
     });
 
     // 3. Video tickets
-    const { data: tickets } = await supabase
+    const { data: tickets, error: ticketsError } = await allRows((from,to) => supabase
       .from("mm_video_tickets")
-      .select("id, ticket_no, video_id, amount, status, rejection_reason, created_at, mm_videos(name)")
+      .select("id, ticket_no, video_id, amount, status, rejection_reason, created_at, mm_videos(name)", {count:"exact"})
       .eq("student_id", user.id)
       .eq("organisation_id", orgId)
       .order("created_at", { ascending: false })
-      .limit(50);
+      .order("id").range(from,to));
+    if (ticketsError) return <QueryFailure section="your purchase history" />;
 
     (tickets ?? []).forEach((t) => {
       const vid = Array.isArray(t.mm_videos) ? t.mm_videos[0] : t.mm_videos;
@@ -123,13 +131,13 @@ export default async function PurchasesPage({
         payment_method: "bank_deposit",
         rejection_reason: t.rejection_reason,
         item_name: vid?.name ? `Video: ${vid.name}` : "VOD pass",
-        action_href: t.status === "approved" ? "/store?category=videos" : null,
+        action_href: t.status === "approved" ? `/library?video=${encodeURIComponent(t.video_id)}` : null,
         action_label: "Open video",
       });
     });
 
     // 4. Study tutes
-    const { data: tuteOrders } = await supabase
+    const { data: tuteOrders, error: tuteOrdersError } = await allRows((from,to) => supabase
       .from("mm_tute_orders")
       .select(`
         id, order_no, amount, status, delivery_method, dispatch_status, tracking_number,
@@ -140,11 +148,12 @@ export default async function PurchasesPage({
           unit_price,
           mm_tutes ( id, name, file_path )
         )
-      `)
+      `, {count:"exact"})
       .eq("student_id", user.id)
       .eq("organisation_id", orgId)
       .order("created_at", { ascending: false })
-      .limit(50);
+      .order("id").range(from,to));
+    if (tuteOrdersError) return <QueryFailure section="your purchase history" />;
 
     (tuteOrders ?? []).forEach((to) => {
       const itemsList = Array.isArray(to.mm_tute_order_items) ? to.mm_tute_order_items : [];
@@ -173,7 +182,7 @@ export default async function PurchasesPage({
     });
 
     // 5. Merchandise
-    const { data: merchOrders } = await supabase
+    const { data: merchOrders, error: merchOrdersError } = await allRows((from,to) => supabase
       .from("mm_merchandise_orders")
       .select(`
         id, order_no, amount, status, dispatch_status, tracking_number,
@@ -184,11 +193,12 @@ export default async function PurchasesPage({
           unit_price,
           mm_products ( name )
         )
-      `)
+      `, {count:"exact"})
       .eq("student_id", user.id)
       .eq("organisation_id", orgId)
       .order("created_at", { ascending: false })
-      .limit(50);
+      .order("id").range(from,to));
+    if (merchOrdersError) return <QueryFailure section="your purchase history" />;
 
     (merchOrders ?? []).forEach((mo) => {
       const itemsList = Array.isArray(mo.mm_merchandise_order_items) ? mo.mm_merchandise_order_items : [];

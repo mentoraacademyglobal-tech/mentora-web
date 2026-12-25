@@ -149,18 +149,35 @@ export default function RecordingPlayer({ recordingId, title, chapters, duration
     return () => clearInterval(id);
   }, []);
 
+  const durationRef = useRef(durationHint ?? 0);
+  const lastPayload = useRef("");
+  const completedId = useRef("");
+  const [syncFailed, setSyncFailed] = useState(false);
   const saveProgress = useCallback((isCompleted?: boolean) => {
     const seconds = Math.floor(timeRef.current);
     if (seconds <= 0) return;
     lastSaveRef.current = performance.now();
-    const completed = Boolean(isCompleted || (duration > 0 && seconds >= duration * 0.9));
+    if (isCompleted || (durationRef.current > 0 && seconds >= durationRef.current * 0.9)) {
+      completedId.current = recordingId;
+    }
+    const completed = completedId.current === recordingId;
+    const key = `${recordingId}:${seconds}:${completed}`;
+    if (lastPayload.current === key) return;
+    lastPayload.current = key;
     fetch(`/api/recordings/${recordingId}/progress`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ seconds, completed }),
       keepalive: true,
-    }).catch(() => {});
-  }, [recordingId, duration]);
+    }).then(response => {
+      if (!response.ok) throw new Error("Save failed");
+      if (lastPayload.current === key) setSyncFailed(false);
+    }).catch(() => {
+      if (lastPayload.current !== key) return;
+      lastPayload.current = "";
+      setSyncFailed(true);
+    });
+  }, [recordingId]);
 
   const enterImmersive = useCallback(() => {
     const el = containerRef.current as FsElement | null;
@@ -227,7 +244,7 @@ export default function RecordingPlayer({ recordingId, title, chapters, duration
               iframe.tabIndex = 0;
               iframe.style.pointerEvents = "auto";
               const d = event.target.getDuration();
-              if (d > 0) setDuration(d);
+              if (d > 0) { durationRef.current = d; setDuration(d); }
               setResumeAt(resume);
               setCurrentTime(resume);
               timeRef.current = resume;
@@ -238,19 +255,19 @@ export default function RecordingPlayer({ recordingId, title, chapters, duration
               const state = event.data;
               if (state === 1) {
                 const d = event.target.getDuration();
-                if (d > 0) setDuration(d);
+                if (d > 0) { durationRef.current = d; setDuration(d); }
                 setStarted(true);
                 setEnded(false);
                 setPlaying(true);
               } else if (state === 2 || state === 0) {
                 setPlaying(false);
+                timeRef.current = event.target.getCurrentTime() || timeRef.current;
                 if (state === 0) {
                   setEnded(true);
                   saveProgress(true);
                 } else {
                   saveProgress(false);
                 }
-                timeRef.current = event.target.getCurrentTime();
                 setCurrentTime(timeRef.current);
                 // Pausing leaves full screen, so the controls and notes are within reach.
                 exitImmersive();
@@ -296,13 +313,14 @@ export default function RecordingPlayer({ recordingId, title, chapters, duration
 
   // Save when the page is hidden or closed.
   useEffect(() => {
+    const onPageHide = () => saveProgress(false);
     const onHide = () => {
       if (document.visibilityState === "hidden") saveProgress(false);
     };
-    window.addEventListener("pagehide", () => saveProgress(false));
+    window.addEventListener("pagehide", onPageHide);
     document.addEventListener("visibilitychange", onHide);
     return () => {
-      window.removeEventListener("pagehide", () => saveProgress(false));
+      window.removeEventListener("pagehide", onPageHide);
       document.removeEventListener("visibilitychange", onHide);
     };
   }, [saveProgress]);
@@ -432,6 +450,7 @@ export default function RecordingPlayer({ recordingId, title, chapters, duration
         className={`select-none bg-deep text-white ${containerClass}`}
       >
         <div className={`relative bg-[#031a21] ${immersive ? "min-h-0 flex-1" : "aspect-video"}`}>
+          {syncFailed && <button className="absolute top-2 left-2 z-20 bg-deep p-2 text-xs" onClick={() => saveProgress()}>Progress not saved. Retry</button>}
           <div ref={holderRef} className="absolute inset-0 [&_iframe]:h-full [&_iframe]:w-full" />
 
           {/* Dynamic moving security watermark overlay across video canvas */}

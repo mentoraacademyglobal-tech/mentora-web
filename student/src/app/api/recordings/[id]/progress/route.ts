@@ -10,9 +10,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
   const body = (await request.json().catch(() => null)) as { seconds?: unknown; completed?: unknown } | null;
   const seconds = typeof body?.seconds === "number" && Number.isFinite(body.seconds) ? Math.floor(body.seconds) : null;
-  const completed = Boolean(body?.completed);
+  const completed = body?.completed === true;
 
-  if (seconds === null) return new NextResponse(null, { status: 400 });
+  if (seconds === null || seconds < 0) return new NextResponse(null, { status: 400 });
 
   const supabase = await createClient();
   const {
@@ -20,11 +20,18 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   } = await supabase.auth.getUser();
   if (!user) return new NextResponse(null, { status: 401 });
 
-  // Call RPC with completion status support
+  const failure = () => NextResponse.json(
+    { error: "Recording completion could not be synchronized." }, { status: 500 }
+  );
+  const prior = await supabase.from("mm_student_activity").select("id")
+    .eq("student_id", user.id).eq("resource_type", "recording")
+    .eq("resource_id", id).eq("action", "recording_completed").limit(1).maybeSingle();
+
+  // Keep completion sticky even when revisiting an earlier position.
   const { error } = await supabase.rpc("save_recording_progress", {
     p_recording: id,
     p_seconds: seconds,
-    p_completed: completed,
+    p_completed: completed || !!prior.data,
   });
 
   if (error) return NextResponse.json(
@@ -32,25 +39,23 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     {status: error.code === '42501' || error.code === 'P0001' ? 403 : 500}
   );
 
-  // Audit activity log for completion if marked completed
-  if (completed) {
-    const { data: rec } = await supabase.from("recordings").select("organisation_id, title").eq("id", id).maybeSingle();
-    if (rec?.organisation_id) {
-      await supabase
-        .from("mm_student_activity")
-        .insert({
-          organisation_id: rec.organisation_id,
-          student_id: user.id,
-          action: "recording_completed",
-          resource_type: "recording",
-          resource_id: id,
-          metadata: { title: rec.title, seconds, timestamp: new Date().toISOString() },
-        })
-        .then(
-          () => {},
-          () => {}
-        );
-    }
+  if (prior.error) return failure();
+  if (completed && !prior.data) {
+    const { data: rec, error: lookupError } = await supabase.from("recordings")
+      .select("organisation_id, title").eq("id", id).maybeSingle();
+    if (lookupError || !rec?.organisation_id) return failure();
+
+    // The unique index arbitrates simultaneous first completions across workers.
+    const { error: insertError } = await supabase.from("mm_student_activity").insert({
+      organisation_id: rec.organisation_id,
+      student_id: user.id,
+      action: "recording_completed",
+      resource_type: "recording",
+      resource_id: id,
+      metadata: { title: rec.title, seconds, timestamp: new Date().toISOString() },
+    });
+    if (insertError && (insertError.code !== "23505" ||
+        !insertError.message.includes("mm_student_activity_recording_completed_once"))) return failure();
   }
 
   return new NextResponse(null, { status: 204 });

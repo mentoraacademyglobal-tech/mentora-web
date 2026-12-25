@@ -17,5 +17,6 @@ export async function POST(request:Request){
   }
   const {data,error}=await supabase.rpc('mm_finish_exam',{p_attempt:body.attempt_id,p_answers:answers});
   if(error)return NextResponse.json({error:error.message},{status:403});
-  return NextResponse.json(data,{headers:{'Cache-Control':'no-store'}});
+  if(!data || data.submitted===false)return NextResponse.json({error:'Submission was not confirmed. Please retry.'},{status:502});
+  return NextResponse.json({score:data.score,total:data.total,submitted:true},{headers:{'Cache-Control':'no-store'}});
 }

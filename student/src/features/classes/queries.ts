@@ -1,3 +1,4 @@
+import { GRACE_MS } from "./join-window";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
@@ -63,7 +64,7 @@ export async function listUpcomingSessions(
     .from("sessions")
     .select("id, title, starts_at, ends_at, join_opens_minutes, class_id, classes(name)")
     .eq("status", "scheduled")
-    .gte("ends_at", nowIso);
+    .gte("ends_at", new Date(Date.parse(nowIso) - GRACE_MS).toISOString());
   if (classIds) query = query.in("class_id", classIds);
   const { data } = await query.order("starts_at").limit(limit);
   return (data ?? []) as UpcomingSession[];

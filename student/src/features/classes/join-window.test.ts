@@ -42,3 +42,7 @@ describe("joinState", () => {
     expect(state.waitingUntil).toBeNull();
   });
 });
+
+it("requires enrollment even during grace", () => {
+  expect(joinState({...base, now:end+1, isStudent:false, isManager:false}).canJoin).toBe(false);
+});
