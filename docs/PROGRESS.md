@@ -55,3 +55,7 @@ The Project B dashboard screenshot reports that the Free plan excludes scheduled
 Run [the recovery metadata check](../supabase/checks/project-b-recovery.sql) in Project B SQL Editor. It reports retained statement counts, byte counts and SHA-256 over the UTF-8 PostgreSQL JSONB array representation. Keep actual bodies private. A positive count cannot establish complete DDL or successful replay. A protected schema export and isolated replay remain necessary. GitHub still advertised only main and webhook inspection returned 403. No push or deployment.
 
 All 16 local database and quota tests passed, including the new recovery metadata test. The hosted query remains pending.
+
+## M1 migration retention confirmed
+
+The owner returned four SQL present results with exact names and versions, one statement each and 323489 bytes in total. The export and offline verifier are documented in BACKUP-RESTORE.md. Actual script bytes, full replay and current schema comparison are still pending. The sample restore passed again with 20 rows, 13 internal foreign keys and the 68-byte PNG. All 17 scripts tests passed, including the synthetic export round trip and rejection of corruption, missing and duplicate chunks. Chromium blocked direct file navigation in Cloud. A localhost test with networking disabled after loading verified mismatch rejection and four exact downloads using synthetic fingerprints. No hosted changes, branch push or deployment.
