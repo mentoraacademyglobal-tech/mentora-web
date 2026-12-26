@@ -14,7 +14,7 @@ GitHub advertised only main. Local refs, reflog, stash, object checks and worksp
 - 1d68e1f added mocked upload and account access tests. 20d43d5 added CI.
 - Both app installations, type checks and tests passed again from a clean archive. Both lint runs and Manager timezone runs passed. See TESTING.md for counts and build results.
 - Both production builds passed with the Project B URL and publishable key present, demo mode off. Both local /login pages returned 200. Signed-out Student dashboard, messages and profile returned 307. Manager dashboard streamed a Next.js redirect to /login. No authenticated session was verified.
-- 134 local tests passed including 11 PGlite tests. The new migration report was tested in a read-only transaction with synthetic history. Both lint and type checks, inventory comparison and Manager timezone runs passed.
+- 141 local tests passed including 12 PGlite tests. The new migration report was tested in a read-only transaction with synthetic history. Both lint and type checks, inventory comparison and Manager timezone runs passed.
 
 - Network rule active. The published runtime reached Project B. Auth settings and Storage returned HTTP 200. The signed-out mm_portal_access call returned HTTP 401 and SQLSTATE 42501. The private bucket was absent from the anonymous list. All nine additional checks in 755e8ba passed, including six local portal checks. No hosted history or authenticated workflow is inferred from these results.
 
@@ -22,6 +22,8 @@ GitHub advertised only main. Local refs, reflog, stash, object checks and worksp
 
 - Matched owner-supplied Project B metadata against the recording migration, bucket constraints and all six reported function signatures. See SCHEMA-REVIEW.md. No grant changes required for these calls.
 - Added ten Student route cases and fixed incomplete grade handling, exam diagnostic redaction and PostgreSQL playback integer validation. The filter requires numeric score and total as defined by ExamRunner. Check the server response during the signed-in rehearsal.
+
+- Reconciled the supplied 48-relation inventory. Fixed the one stale Student reference, added explicit Manager write checks for invite creation and revocation, and tested both paths with simulated database calls. No schema or hosted data changes were made. The updated inventory includes ten additional Manager registry tables and nine invitation column checks. The original 25 routine names are unchanged.
 
 ## Outstanding release gates
 

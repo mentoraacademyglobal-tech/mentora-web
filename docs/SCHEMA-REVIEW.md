@@ -4,7 +4,12 @@ Only 202612250001_recording_completion.sql survived. Its partial unique index co
 
 Run inventory.sql, staging.sql and specialists.sql in supabase/checks against Project B with authorized catalogue access. Check missing rows, overloads, argument names, return types and authenticated execute rights. Compare table columns with queries and Manager field definitions. Check policy expressions, column grants, constraints, triggers and index definitions. Counts alone cannot establish parity.
 
-The generated inventory identifies 48 literal relation candidates and 25 RPC names. Dynamic names and columns require separate review. The app expects mm_take_upload_slot() to return a boolean. Any other response blocks uploads pending reconciliation.
+The owner supplied the original inventory result for Project B. Of 48 names, 47 resolved, including invite_codes. The sole missing name was invites. All 25 routine names existed with at least one authenticated executable overload per name. This does not verify every signature or business permission.
+
+The Student class roster helper read invites and filtered on redeemed_at. It now follows the creation and Manager onboarding paths by reading invite_codes, requiring positive uses and checking the optional expiry. No new table is needed. The Manager module slug remains invites. No active page call to the roster helper was found, so no user-visible incident is inferred.
+
+The updated inventory covers 57 relations and the same 25 routines. It drops invites and loads the Manager module registry using Node 24. Ten registry tables were absent from the original query and remain unconfirmed on Project B. These are mm_assessments, mm_student_groups, mm_exam_questions, mm_tute_categories, mm_tute_coupons, mm_gallery, mm_testimonials, mm_grades, mm_types and mm_notification_templates. Signed-out HEAD requests returned 401, which does not establish whether the tables exist. Other dynamic names and columns require separate review.
+ The app expects mm_take_upload_slot() to return a boolean. Any other response blocks uploads pending reconciliation.
 
 The historical report gives 70 public tables, one view, 112 indexes after changes, 325 constraints, 45 baseline routines, five baseline triggers, 313 public policies, seven storage object policies and one private bucket. The view, total index count, constraints, routine count, trigger count and total private bucket count still require catalogue evidence.
 
@@ -36,4 +41,4 @@ The project-b-summary.sql result matches the expected 70 public tables, 313 publ
 
 Student always sends p_completed, including false. Leave the legacy grant unchanged. No SQL changes were applied. Function result types do not establish JSON field shapes or successful grading. Counts do not establish policy behavior. Anonymous grants, role-specific row visibility, expiry and cross-worker limits require separate evidence.
 
-The last result of inventory.sql summarizes all literal references. Review missing_relations, missing_functions and no_authenticated_overload. Empty arrays indicate name coverage only. For signatures and overloads inspect the preceding detailed results separately.
+The last result of inventory.sql summarizes all literal references. Review missing_relations, missing_invite_columns, missing_functions and no_authenticated_overload. Empty arrays confirm the names, checked invitation columns and at least one authenticated overload per function. For signatures and overloads inspect the preceding detailed results separately.
