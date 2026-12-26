@@ -1,5 +1,7 @@
 # Recovery
 
+**Current recovery status** — [All four Project B scripts were recovered and replayed locally](M1-REPLAY.md). Earlier missing-source observations describe the original checkout. Full service recovery remains open.
+
 Verify the Git bundle with git bundle verify inside a repository. Restore into an empty destination with
 
 ```sh

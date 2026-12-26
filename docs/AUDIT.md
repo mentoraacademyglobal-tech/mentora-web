@@ -1,5 +1,7 @@
 # Recovery audit
 
+**Current recovery status** — [All four Project B scripts were recovered and replayed locally](M1-REPLAY.md). Earlier missing-source observations describe the original checkout. Full service recovery remains open.
+
 The reviewed baseline is 4ffa11c. Both Next.js 16 apps use React, TypeScript, server routes, Supabase SSR cookies, PostgreSQL and private Storage. Netlify configuration in each app selects the Next.js plugin. Hosted branch rules are unknown.
 
 | Priority | Evidence | Required action |

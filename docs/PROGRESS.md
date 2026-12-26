@@ -36,10 +36,10 @@ Commit 9057ed4 fixes a 500 after recording completion. Both builds passed and 15
 
 ## Outstanding release gates
 
-1. Recover reviewed migration definitions and verify remaining column types, signatures and policy behavior. Migration history and the name inventory are complete.
-2. Review the existing signed-link exposure window and confirm the precise exam grace rule.
+1. Compare the recovered definitions with any subsequent hosted changes. The four scripts and API column model passed isolated replay.
+2. Review the existing signed-link exposure window and review the recovered 30-second exam grace rule.
 3. Confirm hosted restore capability and complete a disposable full rehearsal.
-4. Verify both Netlify sites and any other deploy hooks exclude the feature branch from production. Git read succeeded. Write permission and branch protection remain unknown. Push only when safe and compare the remote branch SHA with local HEAD. Until then download the verified bundle and source ZIP.
+4. Verify both Netlify sites and any other deploy hooks exclude the feature branch from production. Git read succeeded. GitHub reported push permission and unprotected main. Webhook visibility remains blocked. Push only when safe and compare the remote branch SHA with local HEAD. Until then download the verified bundle and source ZIP.
 5. Review M1 evidence before starting M2. No merge, production access or deployment occurred.
 
 ## M1 recovery follow-up
@@ -59,3 +59,7 @@ All 16 local database and quota tests passed, including the new recovery metadat
 ## M1 migration retention confirmed
 
 The owner returned four SQL present results with exact names and versions, one statement each and 323489 bytes in total. The export and offline verifier are documented in BACKUP-RESTORE.md. Actual script bytes, full replay and current schema comparison are still pending. The sample restore passed again with 20 rows, 13 internal foreign keys and the 68-byte PNG. All 17 scripts tests passed, including the synthetic export round trip and rejection of corruption, missing and duplicate chunks. Chromium blocked direct file navigation in Cloud. A localhost test with networking disabled after loading verified mismatch rejection and four exact downloads using synthetic fingerprints. No hosted changes, branch push or deployment.
+
+## M1 isolated replay completed
+
+[Recovery report](M1-REPLAY.md) records four verified Project B SQL scripts, 323,489 bytes, the sample import order correction, dump and reload, schema and policy checks, role decisions, grading, recording and quota tests. This supersedes earlier pending script recovery notes. Raw SQL and the CSV are packaged privately outside Git. No hosted connections, push or deployment were used. GitHub and full service recovery gates remain open.

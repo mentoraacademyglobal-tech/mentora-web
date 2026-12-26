@@ -1,0 +1,183 @@
+// Offline only. Verify every migration before executing any SQL in fresh in-memory PostgreSQL.
+import { PGlite } from '@electric-sql/pglite';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+import assert from 'node:assert/strict';
+import { manifest, verify } from './verify-migrations.mjs';
+
+const [csv, sample] = process.argv.slice(2);
+const files = await verify(await readFile(csv,'utf8'));
+const check = name => readFile(new URL('../supabase/checks/'+name+'.sql',import.meta.url),'utf8');
+const fixture = name => readFile(join(sample,name));
+const rows = JSON.parse(await fixture('rows.json'));
+const {organisation_id: org, student_id: student} = rows.enrolments[0];
+let db = new PGlite();
+let stage = 'platform fixtures';
+const query = async (sql, params) => (await db.query(sql,params)).rows;
+try {
+  await db.exec(`
+    CREATE ROLE anon;
+    CREATE ROLE authenticated;
+    CREATE ROLE service_role;
+    CREATE SCHEMA extensions;
+    CREATE SCHEMA auth;
+    CREATE TABLE auth.users(id uuid PRIMARY KEY, email text, email_confirmed_at timestamptz,
+      raw_user_meta_data jsonb DEFAULT '{}');
+    CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
+      SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
+    $$;
+    CREATE SCHEMA storage;
+    CREATE TABLE storage.buckets(id text PRIMARY KEY, name text, public boolean,
+      file_size_limit bigint, allowed_mime_types text[]);
+    CREATE TABLE storage.objects(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), bucket_id text, name text);
+    ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+    GRANT USAGE ON SCHEMA auth,storage TO authenticated;
+    GRANT SELECT, INSERT ON storage.objects TO authenticated;
+    CREATE SCHEMA supabase_migrations;
+    CREATE TABLE supabase_migrations.schema_migrations(version text PRIMARY KEY, name text, statements text[]);
+  `);
+  for (const [i,{sql,filename}] of files.entries()) {
+    stage = filename;
+    await db.transaction(async tx => {
+      await tx.exec(sql);
+      await tx.query('INSERT INTO supabase_migrations.schema_migrations VALUES ($1,$2,ARRAY[$3::text])',
+        [...manifest[i].slice(0,2),sql]);
+    });
+    console.log('Replayed',filename);
+  }
+  stage = 'sample identities';
+  await query("INSERT INTO auth.users(id,email) VALUES ($1,'sample@example.invalid')",[student]);
+  await query("INSERT INTO organisations(id,name,slug) VALUES ($1,'Example','example')",[org]);
+  await query("INSERT INTO memberships(organisation_id,user_id,role) VALUES ($1,$2,'student')",[org,student]);
+  const order = ['boards','qualifications','subjects','syllabus_versions','classes','enrolments',
+    'recordings','mm_resources','mm_announcements','mm_exams','mm_exam_questions','mm_exam_attempts',
+    'mm_student_activity','recording_progress'];
+  for (const table of order) {
+    stage = table;
+    await query('INSERT INTO '+table+' SELECT * FROM jsonb_populate_recordset(NULL::'+table+',$1)',
+      [JSON.stringify(rows[table])]);
+  }
+  // Restore the recorded audit row before progress. The completion trigger
+  // then encounters the original event and leaves its identity intact.
+  stage = 'sample equality';
+  const snapshot = async () => {
+    const result = {};
+    for (const table of order) {
+      result[table] = await query('SELECT to_jsonb(t) AS row FROM '+table+' t ORDER BY 1');
+    }
+    return result;
+  };
+  const imported = await snapshot();
+  for (const table of order) {
+    const expected = await query('SELECT to_jsonb(t) AS row FROM jsonb_populate_recordset(NULL::'+
+      table+',$1) t ORDER BY 1',[JSON.stringify(rows[table])]);
+    assert.deepEqual(imported[table],expected);
+  }
+  assert.equal(Object.values(imported).flat().length,20);
+  assert.equal(rows.mm_resources[0].file_path,'material.png');
+  assert.equal(createHash('sha256').update(await fixture('material.png')).digest('hex'),
+    '431ced6916a2a21a156e38701afe55bbd7f88969fbbfc56d7fe099d47f265460');
+
+  // The public sample excludes private exam snapshots. Create a fresh local
+  // paper to verify that the private schema and an open attempt survive reload.
+  stage = 'fresh exam';
+  const exam = {...rows.mm_exams[0],id:crypto.randomUUID(),starts_at:null,duration_minutes:30};
+  const item = {...rows.mm_exam_questions.find(q=>q.exam_id===rows.mm_exams[0].id),
+    id:crypto.randomUUID(),exam_id:exam.id};
+  await query('INSERT INTO mm_exams SELECT * FROM jsonb_populate_record(NULL::mm_exams,$1)',[JSON.stringify(exam)]);
+  await query('INSERT INTO mm_exam_questions SELECT * FROM jsonb_populate_record(NULL::mm_exam_questions,$1)',[JSON.stringify(item)]);
+  const signIn = async () => {
+    await query("SELECT set_config('request.jwt.claim.sub',$1,false)",[student]);
+    await db.exec('SET ROLE authenticated');
+  };
+  const begin = async () => (await query('SELECT mm_begin_exam($1) AS paper',[exam.id]))[0].paper;
+  const slot = async () => (await query('SELECT mm_take_upload_slot() AS ok'))[0].ok;
+  await signIn();
+  const paper = await begin();
+  assert.equal(paper.questions.length,1);
+  assert(!('key' in paper.questions[0]));
+  assert.equal(await slot(),true);
+  await db.exec('RESET ROLE');
+  // The sanitized sample uses a short relative path. Add a second local
+  // resource with the organization prefix expected by the storage policies.
+  const objectPath = org+'/materials/material.png';
+  const resource = {...rows.mm_resources[0],id:crypto.randomUUID(),file_path:objectPath};
+  await query('INSERT INTO mm_resources SELECT * FROM jsonb_populate_record(NULL::mm_resources,$1)',[JSON.stringify(resource)]);
+  await query("INSERT INTO storage.objects(bucket_id,name) VALUES ('mentora-manager-media',$1)",[objectPath]);
+  const visible = async () => (await query('SELECT name FROM storage.objects WHERE name=$1',[objectPath])).length;
+  const before = await snapshot();
+  stage = 'dump and reload';
+  const dump = await db.dumpDataDir();
+  await db.close();
+  db = new PGlite({loadDataDir:dump});
+  assert.deepEqual(await snapshot(),before);
+  stage = 'catalogue';
+  const [summary] = await query(await check('project-b-summary'));
+  assert.deepEqual([summary.public_tables,summary.public_policies,summary.storage_policies],[70,313,7]);
+  assert.deepEqual(summary.media,{private:true,bytes:10485760,
+    types:['application/pdf','image/jpeg','image/png','image/webp','application/zip']});
+  assert.match(summary.completion_index,/UNIQUE INDEX.*student_id, resource_id.*recording_completed.*'recording'/);
+  assert.equal(summary.routines.length,6);
+  for (const r of summary.routines) {
+    assert.equal(r.authenticated_execute,r.arguments!=='p_recording uuid, p_seconds integer');
+  }
+  const inventory = (await db.exec(await check('inventory'))).at(-1).rows[0];
+  assert.deepEqual(inventory,{expected_relations:57,expected_routines:25,missing_relations:[],
+    missing_invite_columns:[],missing_functions:[],no_authenticated_overload:[]});
+  const restored = await query(await check('project-b-recovery'));
+  assert.deepEqual(restored.map(r=>[r.version,r.name,r.sql_bytes,r.statements_sha256]),manifest);
+  const model = JSON.parse(await fixture('model.json'));
+  const columns = await query("SELECT table_name,column_name,data_type,udt_name FROM information_schema.columns WHERE table_schema='public'");
+  const expectedNames = Object.entries(model).flatMap(([table,attrs])=>Object.keys(attrs).map(k=>table+'.'+k));
+  assert.equal(expectedNames.length,582);
+  assert.deepEqual(columns.map(c=>c.table_name+'.'+c.column_name).sort(),expectedNames.sort());
+  const apiType = {integer:'int32',bigint:'int64','USER-DEFINED':'public.app_role'};
+  for (const c of columns) {
+    if (c.data_type==='USER-DEFINED') assert.equal(c.udt_name,'app_role');
+    assert.equal(apiType[c.data_type] ?? c.data_type,model[c.table_name][c.column_name][0]);
+  }
+  console.log('Reload verified: 20 sample rows, PNG, history, 582 columns, policy counts, bucket and inventory');
+
+  stage = 'role checks';
+  await signIn();
+  const access = async () => (await query('SELECT mm_portal_access() AS state'))[0].state;
+  assert.deepEqual(await access(),{active:true,blocked:false,authenticated:true});
+  stage = 'active Storage access';
+  assert.equal(await visible(),1);
+  stage = 'column grants';
+  const [rights] = await query(`SELECT
+    has_column_privilege('profiles','full_name','UPDATE') AS full_name,
+    has_column_privilege('profiles','phone','UPDATE') AS phone,
+    has_column_privilege('profiles','email','UPDATE') AS email,
+    has_column_privilege('mm_notifications','is_read','UPDATE') AS mark_read,
+    has_schema_privilege('mentora_exam_private','USAGE') AS private_access`);
+  assert.deepEqual(rights,{full_name:true,phone:true,email:false,mark_read:true,private_access:false});
+  stage = 'resume and submit';
+  assert.deepEqual(await begin(),paper);
+  const finish = async answers => (await query('SELECT mm_finish_exam($1,$2) AS grade',
+    [paper.attempt_id,JSON.stringify(answers)]))[0].grade;
+  const grade = await finish({[item.id]:item.correct_answer.value});
+  assert.deepEqual(grade,{submitted:true,score:2,total:2});
+  assert.deepEqual(await finish({}),grade);
+  stage = 'upload window';
+  for (let i=1;i<12;i++) assert.equal(await slot(),true);
+  assert.equal(await slot(),false);
+  stage = 'progress';
+  await query('SELECT save_recording_progress($1,23,true)',[rows.recordings[0].id]);
+  await db.exec('RESET ROLE');
+  const after = await snapshot();
+  assert.deepEqual(after.mm_student_activity,imported.mm_student_activity);
+  assert.equal(after.recording_progress[0].row.last_position_seconds,23);
+  assert.equal(after.recording_progress[0].row.completed_at,imported.recording_progress[0].row.completed_at);
+  stage = 'suspension';
+  await query("UPDATE memberships SET status='suspended' WHERE user_id=$1",[student]);
+  await signIn();
+  assert.deepEqual(await access(),{active:false,blocked:true,authenticated:true});
+  stage = 'suspended Storage access';
+  assert.equal(await visible(),0);
+  console.log('Storage visibility, authenticated grants, private paper resume, grade/retry, quota, recording and suspension passed');
+} catch (e) {
+  console.error('Failed at',stage,e.code,e.position,e.code==='ERR_ASSERTION' ? e.stack.split('\n').at(-1) : e.message.slice(0,110));
+  process.exitCode = 1;
+} finally { await db.close(); }
