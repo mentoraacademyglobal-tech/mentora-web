@@ -13,7 +13,7 @@ GitHub advertised only main. Local refs, reflog, stash, object checks and worksp
 - 98c1bff and ee5fe0c added metadata queries and PGlite checks. The synthetic restore preserved rows and enforced the recording index.
 - 1d68e1f added mocked upload and account access tests. 20d43d5 added CI.
 - Both app installations, type checks and tests passed again from a clean archive. Both lint runs and Manager timezone runs passed. See TESTING.md for counts and build results.
-- Both production builds passed with the Project B URL and publishable key present, demo mode off. Both local /login pages returned 200. Signed-out Student dashboard, messages and profile returned 307. Manager dashboard streamed a Next.js redirect to /login. No authenticated session was verified.
+- Both production builds passed with the Project B URL and publishable key present, demo mode off. Both local /login pages returned 200. Signed-out Student dashboard, messages and profile returned 307. Manager dashboard streamed a Next.js redirect to /login.
 - 153 local tests passed including 12 PGlite tests. The new migration report was tested in a read-only transaction with synthetic history. Both lint and type checks, inventory comparison and Manager timezone runs passed.
 
 - Network rule active. The published runtime reached Project B. Auth settings and Storage returned HTTP 200. The signed-out mm_portal_access call returned HTTP 401 and SQLSTATE 42501. The private bucket was absent from the anonymous list. All nine additional checks in 755e8ba passed, including six local portal checks. No hosted history or authenticated workflow is inferred from these results.
@@ -21,17 +21,23 @@ GitHub advertised only main. Local refs, reflog, stash, object checks and worksp
 - The owner supplied Project B history results for all four expected migrations. Versions are recorded in SCHEMA-REVIEW.md. The local regression test also checks for a changed version.
 
 - Matched owner-supplied Project B metadata against the recording migration, bucket constraints and all six reported function signatures. See SCHEMA-REVIEW.md. No grant changes required for these calls.
-- Added ten Student route cases and fixed incomplete grade handling, exam diagnostic redaction and PostgreSQL playback integer validation. The filter requires numeric score and total as defined by ExamRunner. Check the server response during the signed-in rehearsal.
+- Added ten Student route cases and fixed incomplete grade handling, exam diagnostic redaction and PostgreSQL playback integer validation. The filter requires numeric score and total as defined by ExamRunner. The live rehearsal confirmed numeric grading.
 
 - Reconciled the supplied 48-relation inventory. Fixed the one stale Student reference, added explicit Manager write checks for invite creation and revocation, and tested both paths with simulated database calls. No schema or hosted data changes were made. The updated inventory includes ten additional Manager registry tables and nine invitation column checks. The original 25 routine names are unchanged.
 
 - Updated Project B inventory confirmed from the owner-supplied SQL output. All 57 relation names and nine invite_codes columns exist. Each of the 25 function names has an authenticated executable overload. The regenerated SQL matches the checked-in inventory exactly.
-- Commit bfad6f3 adds 12 simulated access and quota tests. Both builds and all 162 checks passed, including three signed-out Project B API checks. This environment has the publishable key only. The previous synthetic accounts were reported disabled and their memberships suspended. No account changes were made.
+- Commit bfad6f3 adds 12 simulated access and quota tests. Both builds and all 162 checks passed, including three signed-out Project B API checks. That run used only the publishable key. The previous synthetic accounts were reported disabled and their memberships suspended. No account changes were made.
+
+## Authenticated rehearsal
+
+[Project B results and cleanup](M1-LIVE.md) cover both portals, role changes, organization isolation, exams, recordings, private files and cross-process quotas. The temporary admin key worked. Both synthetic accounts are banned again and both memberships are suspended. Retire the temporary key and remove the cloud secret. Existing signed links can work until expiry.
+
+Commit 9057ed4 fixes a 500 after recording completion. Both builds passed and 156 local tests plus nine smoke checks passed. The backup includes the exact HEAD, change manifest and patch. No push occurred because production deployment rules remain unverified.
 
 ## Outstanding release gates
 
 1. Recover reviewed migration definitions and verify remaining column types, signatures and policy behavior. Migration history and the name inventory are complete.
-2. Verify account lifecycle, roles, exam and recording behavior, cross-instance quotas, private Storage, authenticated dashboards and authenticated Student rendering.
+2. Review the existing signed-link exposure window and confirm the precise exam grace rule.
 3. Confirm hosted restore capability and complete a disposable full rehearsal.
 4. Verify both Netlify sites and any other deploy hooks exclude the feature branch from production. Git read succeeded. Write permission and branch protection remain unknown. Push only when safe and compare the remote branch SHA with local HEAD. Until then download the verified bundle and source ZIP.
 5. Review M1 evidence before starting M2. No merge, production access or deployment occurred.

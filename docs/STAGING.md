@@ -4,7 +4,9 @@ Only use project xqdnmvnzrgawadooshhl. In the Supabase dashboard choose Project 
 
 A public key allows ordinary application access. Catalogue checks need an authorized Supabase integration. Verify the project reference before using the read-only queries in supabase/checks. Never paste privileged credentials into public settings. Never bootstrap the existing project.
 
-## Live acceptance record still required
+## Repeatable acceptance checklist
+
+See [the authenticated run and cleanup](M1-LIVE.md) for results and limitations.
 
 1. Record the schema checks from SCHEMA-REVIEW.md. Confirm quota signature before uploads.
 2. Use only synthetic users and memberships. Check login, dashboard, messages, profile, organization boundaries, role changes, expiry, logout and restoration after suspension. Disable temporary accounts afterward. Do not send invitations or emails.
