@@ -33,7 +33,7 @@ export async function GET() {
       .eq('organisation_id', org).order('created_at', { ascending: false }).limit(100),
     sb.from('classes').select('id,name,term').eq('organisation_id', org).order('name').limit(300),
   ]);
-  if (invites.error || classes.error) return NextResponse.json({ error: invites.error?.message ?? classes.error?.message }, { status: 400 });
+  if (invites.error || classes.error) return NextResponse.json({ error: 'Unable to load invitations or classes' }, { status: 400 });
   return NextResponse.json({ invites: invites.data ?? [], classes: classes.data ?? [] },
     { headers: { 'Cache-Control': 'no-store' } });
 }
@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
     // Revoke by setting remaining uses to zero. A redeemed membership is not undone.
     const { data, error } = await sb.from('invite_codes').update({ uses_left: 0 })
       .eq('id', body.id).eq('organisation_id', org).select('id,uses_left').maybeSingle();
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return NextResponse.json({ error: 'Unable to complete this request. Please check your access and try again.' }, { status: 400 });
     if (!data) return NextResponse.json({ error: 'Invitation not found' }, { status: 404 });
     return NextResponse.json({ invitation: data });
   }
@@ -66,6 +66,6 @@ export async function POST(request: NextRequest) {
     organisation_id: org, created_by: ctx.auth.user!.id, code,
     role: body.role, class_id: classId, uses_left: body.uses_left, expires_at: expiresAt,
   }).select('id,code,role,class_id,uses_left,expires_at,created_at').single();
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  if (error) return NextResponse.json({ error: 'Unable to complete this request. Please check your access and try again.' }, { status: 400 });
   return NextResponse.json({ invitation: data }, { status: 201, headers: { 'Cache-Control': 'no-store' } });
 }

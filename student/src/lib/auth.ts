@@ -14,7 +14,7 @@ export async function requireUser() {
   return { supabase, user };
 }
 
-/** Resolves all roles held by the current user, with administrative bootstrap fallback. */
+/** Resolve active memberships only. */
 export async function getUserRoles(
   supabase: SupabaseClient,
   user: { id: string; email?: string | null }
@@ -22,7 +22,8 @@ export async function getUserRoles(
   const { data, error } = await supabase
     .from("memberships")
     .select("role")
-    .eq("user_id", user.id);
+    .eq("user_id", user.id)
+    .eq("status", "active");
   if (error) return [];
   return [...new Set(((data ?? []) as { role: string }[]).map((m) => m.role))];
 }

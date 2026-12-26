@@ -12,7 +12,7 @@ const directoryRole:Record<string,string[]>={
   admins:['super_admin','admin','academic_admin','finance_admin','content_manager','inventory_manager','teacher']
 };
 function failed(error:{message:string;code?:string}){
- return NextResponse.json({code:error.code,error:error.code==='42P01'?'Module storage is not provisioned. Apply the reviewed Mentora extension migration in staging first.':error.message},{status:400});
+ return NextResponse.json({code:error.code,error:error.code==='42P01'?'Module storage is not provisioned. Apply the reviewed Mentora extension migration in staging first.':'Unable to complete this request. Please check your access and try again.'},{status:400});
 }
 export async function GET(request:NextRequest,{params}:{params:Promise<{module:string}>}){
  const {module}=await params;const ctx=await managerContext(module);if(ctx.error||!ctx.module||!ctx.auth)return ctx.error!;
@@ -154,7 +154,7 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{module:
      p_name: name,
      p_org: orgId,
    });
-   if (inviteError) return NextResponse.json({error: inviteError.message}, {status: 400});
+   if (inviteError) return NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: 400});
    return NextResponse.json({success: true, result: inviteResult}, {status: 201});
  }
  if(module==='courses'){

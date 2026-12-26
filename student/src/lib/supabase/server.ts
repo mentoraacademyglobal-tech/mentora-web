@@ -1,8 +1,11 @@
+import { connection } from "next/server";
 import { env } from "@/lib/env";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
 export async function createClient() {
+  // Supabase may read the clock while initializing a session.
+  await connection();
   const cookieStore = await cookies();
 
   return createServerClient(

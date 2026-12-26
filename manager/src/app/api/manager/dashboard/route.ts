@@ -20,5 +20,5 @@ export async function GET(){
  const {data:nextLessons,error:lessonsError}=await s.from('sessions').select('id,title,starts_at,ends_at,status').eq('organisation_id',orgId).eq('status','scheduled').gte('ends_at',new Date().toISOString()).order('starts_at',{ascending:true}).limit(5);
  if(lessonsError)throw new Error('Unable to load upcoming lessons');
  return NextResponse.json({students,tutors,courses,lessons,invoices,pendingInvoices:pending.count??0,approvedRevenue,recordings,products,pendingOrders:0,monthlyRevenue:[],recent:[],upcoming:nextLessons??[]});
- } catch(error) {return NextResponse.json({error:error instanceof Error?error.message:'Unable to load dashboard'},{status:503});}
+ } catch {return NextResponse.json({error:'Unable to load dashboard'},{status:503});}
 }

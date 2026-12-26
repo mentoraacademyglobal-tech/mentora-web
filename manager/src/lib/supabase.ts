@@ -38,7 +38,7 @@ export async function requireManager() {
     .eq('status','active')
     .in('role',STAFF_ROLES as unknown as string[])
     .order('created_at').limit(100);
-  if(error) console.error('Manager role verification failed:',error.code,error.message);
+  if(error) console.error('Manager role verification failed:',/^[0-9A-Z]{5}$/.test(error.code) ? error.code : 'unknown');
   const membership = data?.sort((a,b) => STAFF_ROLES.indexOf(a.role) - STAFF_ROLES.indexOf(b.role))[0];
   return {
     supabase,

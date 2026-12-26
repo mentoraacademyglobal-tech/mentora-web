@@ -74,7 +74,7 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
  * Returns whether a user with given role can access a module slug or action.
  */
 export function canAccess(role: string | null | undefined, slug: string, action: 'read' | 'write' = 'read'): boolean {
-  if (!role) return false;
+  if (!role || !Object.hasOwn(ROLE_PERMISSIONS, role)) return false;
   if (action === 'write' && ['admins','roles'].includes(slug)) return role === 'super_admin';
   const perms = ROLE_PERMISSIONS[role];
   if (!perms) return false;
@@ -91,7 +91,7 @@ export function canAccess(role: string | null | undefined, slug: string, action:
  * Returns permissions array formatted for the Shell component navigation.
  */
 export function getPermissionsForRole(role: string | null | undefined): string[] {
-  if (!role) return [];
+  if (!role || !Object.hasOwn(ROLE_PERMISSIONS, role)) return [];
   const perms = ROLE_PERMISSIONS[role];
   if (!perms) return [];
   if (perms.includes('*')) return ['*'];

@@ -72,7 +72,7 @@ async function context(id: string, action: 'read' | 'write' = 'read') {
     .eq('role', 'student')
     .maybeSingle();
 
-  if (error) return {error: NextResponse.json({error: error.message}, {status: 400}), auth: null};
+  if (error) return {error: NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: 400}), auth: null};
   if (!member) return {error: NextResponse.json({error: 'Student not found in your academy'}, {status: 404}), auth: null};
 
   return {error: null, auth: ctx.auth, member};
@@ -99,7 +99,7 @@ export async function GET(_request: NextRequest, {params}: {params: Promise<{id:
   ]);
 
   for (const [section, result] of Object.entries({profile:profileRes,enrolments:enrolRes,classes:classRes,registration:regRes})) {
-    if(result.error)return NextResponse.json({error:`Unable to load ${section}: ${result.error.message}`},{status:400});
+    if(result.error)return NextResponse.json({error:`Unable to load ${section}`},{status:400});
   }
 
   const classes = classRes.data ?? [];
@@ -150,7 +150,7 @@ export async function GET(_request: NextRequest, {params}: {params: Promise<{id:
   ]);
 
   for (const [section,result] of Object.entries({invoices:invoicesRes,points:pointsRes,coins:coinsRes,rewards:txRes,activity:activityRes,exams:examsRes,reports:reportCardsRes})) {
-    if(result.error)return NextResponse.json({error:`Unable to load ${section}: ${result.error.message}`},{status:400});
+    if(result.error)return NextResponse.json({error:`Unable to load ${section}`},{status:400});
   }
 
   // Enrich invoices with class names
@@ -218,7 +218,7 @@ export async function POST(request: NextRequest, {params}: {params: Promise<{id:
       p_update_phone: true,
       p_org: org,
     });
-    if (error) return NextResponse.json({error: error.message}, {status: 403});
+    if (error) return NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: 403});
     return NextResponse.json({profile: data, message: 'Student name and phone updated.'});
   }
 
@@ -247,7 +247,7 @@ export async function POST(request: NextRequest, {params}: {params: Promise<{id:
       .maybeSingle();
 
     if (error) {
-      return NextResponse.json({error: error.message}, {status: 400});
+      return NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: 400});
     }
 
     // Also sync full_name in profiles if first_name and last_name are provided
@@ -288,7 +288,7 @@ export async function POST(request: NextRequest, {params}: {params: Promise<{id:
       .eq('class_id', body.class_id)
       .maybeSingle();
 
-    if (existingErr) return NextResponse.json({error: existingErr.message}, {status: 400});
+    if (existingErr) return NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: 400});
     if (existing?.status === 'active') return NextResponse.json({message: 'Student is already enrolled.'});
 
     const result = existing
@@ -296,7 +296,7 @@ export async function POST(request: NextRequest, {params}: {params: Promise<{id:
       : await sb.from('enrolments').insert({organisation_id: org, student_id: id, class_id: body.class_id, status: 'active'}).select('id').single();
 
     return result.error
-      ? NextResponse.json({error: result.error.message}, {status: 400})
+      ? NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: 400})
       : NextResponse.json({enrolment: result.data, message: 'Student enrolled successfully.'}, {status: existing ? 200 : 201});
   }
 
@@ -322,7 +322,7 @@ export async function POST(request: NextRequest, {params}: {params: Promise<{id:
       .select('id, status')
       .single();
 
-    return error ? NextResponse.json({error: error.message}, {status: 400}) : NextResponse.json({enrolment: data, message: `Enrolment set to ${body.status}.`});
+    return error ? NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: 400}) : NextResponse.json({enrolment: data, message: `Enrolment set to ${body.status}.`});
   }
 
   // 5. Account status change (active, suspended, archived)
@@ -330,7 +330,7 @@ export async function POST(request: NextRequest, {params}: {params: Promise<{id:
     const {data, error} = await sb.rpc('mm_set_student_status', {
       p_student: id, p_org: org, p_status: body.status, p_reason: body.reason || '',
     });
-    if (error) return NextResponse.json({error: error.message}, {status: error.code === '42501' ? 403 : 400});
+    if (error) return NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: error.code === '42501' ? 403 : 400});
     return NextResponse.json({...data, message: `Student account set to ${body.status}.`});
   }
 
@@ -351,7 +351,7 @@ export async function POST(request: NextRequest, {params}: {params: Promise<{id:
         .insert({ organisation_id: org, student_id: id, balance: 0 })
         .select('id, balance')
         .single();
-      if (createErr) return NextResponse.json({ error: createErr.message }, { status: 400 });
+      if (createErr) return NextResponse.json({ error: 'Unable to complete this request. Please check your access and try again.' }, { status: 400 });
       account = created;
     }
 
@@ -363,7 +363,7 @@ export async function POST(request: NextRequest, {params}: {params: Promise<{id:
     });
 
     if (rpcErr) {
-      return NextResponse.json({ error: rpcErr.message }, { status: 400 });
+      return NextResponse.json({ error: 'Unable to complete this request. Please check your access and try again.' }, { status: 400 });
     }
 
     return NextResponse.json({

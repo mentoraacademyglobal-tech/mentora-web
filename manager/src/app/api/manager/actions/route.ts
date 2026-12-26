@@ -16,10 +16,10 @@ export async function POST(request:Request){
   const [amountStr,...reasonParts]=(details||'').split('|');const amount=Number(amountStr);const reason=reasonParts.join('|').trim();
   if(!Number.isSafeInteger(amount)||amount===0||!reason)return NextResponse.json({error:'Integer amount and adjustment reason are required'},{status:400});
   const {data,error}=await auth.supabase.rpc('mm_adjust_reward',{p_kind:module,p_account_id:id,p_delta:amount,p_reason:reason});
-  return error?NextResponse.json({error:error.message},{status:400}):NextResponse.json({result:data});
+  return error?NextResponse.json({error:'Unable to complete this request. Please check your access and try again.'},{status:400}):NextResponse.json({result:data});
  }
  if(!['approve','reject'].includes(action))return NextResponse.json({error:'Invalid action'},{status:400});
  if(action==='reject'&&!details?.trim())return NextResponse.json({error:'Rejection reason required'},{status:400});
  const {data,error}=await auth.supabase.rpc('mm_review_purchase',{p_module:module,p_record_id:id,p_decision:action,p_reason:details||''});
- return error?NextResponse.json({error:error.message},{status:400}):NextResponse.json({result:data});
+ return error?NextResponse.json({error:'Unable to complete this request. Please check your access and try again.'},{status:400}):NextResponse.json({result:data});
 }

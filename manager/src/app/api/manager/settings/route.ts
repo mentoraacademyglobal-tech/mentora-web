@@ -18,7 +18,7 @@ export async function GET() {
   const auth = await requireManager();
   if (!auth.authorized || !['admin','super_admin'].includes(auth.role || '')) return NextResponse.json({error: 'Administrator access required'}, {status: 403});
   const {data, error} = await auth.supabase.rpc('mm_get_or_create_settings', {p_org: auth.organisationId});
-  if (error) return NextResponse.json({error: error.message}, {status: 400});
+  if (error) return NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: 400});
   return NextResponse.json({settings: data}, {headers: {'Cache-Control': 'no-store'}});
 }
 
@@ -28,6 +28,6 @@ export async function PATCH(request: NextRequest) {
   const parsed = settingsSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({error: 'Invalid academy settings'}, {status: 400});
   const {data, error} = await auth.supabase.rpc('mm_update_academy_settings', {p_org: auth.organisationId, p_settings: parsed.data});
-  if (error) return NextResponse.json({error: error.message}, {status: 400});
+  if (error) return NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: 400});
   return NextResponse.json({success: true, settings: data});
 }

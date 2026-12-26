@@ -31,7 +31,7 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{mo
         p_order_type: module, p_order_id: id, p_dispatch_status: payload.data.dispatch_status,
         p_tracking_number: payload.data.tracking_number ?? null,
       });
-      return error ? NextResponse.json({error: error.message}, {status: error.code === '42501' ? 403 : 400}) : NextResponse.json({success: true, result: data});
+      return error ? NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: error.code === '42501' ? 403 : 400}) : NextResponse.json({success: true, result: data});
     }
     const payload = z.object({status: z.enum(['approved','rejected','refunded','cancelled']), reason: z.string().trim().max(1000).optional(), rejection_reason: z.string().trim().max(1000).optional()}).safeParse(rawJson);
     if (!payload.success) return NextResponse.json({error: 'Invalid review request'}, {status: 400});
@@ -40,7 +40,7 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{mo
       p_module: module, p_record_id: id, p_decision: decisions[payload.data.status],
       p_reason: payload.data.reason || payload.data.rejection_reason || '',
     });
-    return error ? NextResponse.json({error: error.message}, {status: error.code === '42501' ? 403 : 400}) : NextResponse.json({success: true, result: data});
+    return error ? NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: error.code === '42501' ? 403 : 400}) : NextResponse.json({success: true, result: data});
   }
 
   // 2. Read-only check for non-approval modules
@@ -70,7 +70,7 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{mo
         p_update_phone: fields.phone !== undefined,
         p_org: ctx.auth.organisationId!,
       });
-      return error ? NextResponse.json({error: error.message}, {status: 403}) : NextResponse.json(data);
+      return error ? NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: 403}) : NextResponse.json(data);
     }
 
     if (module === 'admins') {
@@ -81,14 +81,14 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{mo
         p_role: role,
         p_org: ctx.auth.organisationId!,
       });
-      if (roleError) return NextResponse.json({error: roleError.message}, {status: 400});
+      if (roleError) return NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: 400});
       return NextResponse.json({success: true, result: roleResult});
     }
 
     if (module === 'messages') {
       const {data: current, error: currentError} = await ctx.auth.supabase.from('mm_announcements')
         .select('publish_at,expires_at').eq('id', id).eq('organisation_id', ctx.auth.organisationId!).maybeSingle();
-      if (currentError) return NextResponse.json({error: currentError.message}, {status: 400});
+      if (currentError) return NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: 400});
       if (!current) return NextResponse.json({error: 'Announcement not found'}, {status: 404});
       const result = validateNotice({...current, ...fields});
       if (!result.ok) return NextResponse.json({error: result.error}, {status: 400});
@@ -109,13 +109,13 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{mo
         const subjectName = String(fields.subject_name).trim();
         const {data: current, error: classError} = await ctx.auth.supabase.from('classes')
           .select('subject_id,subjects(name)').eq('id', id).eq('organisation_id', ctx.auth.organisationId!).maybeSingle();
-        if (classError) return NextResponse.json({error: classError.message}, {status: 400});
+        if (classError) return NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: 400});
         if (!current) return NextResponse.json({error: 'Class not found'}, {status: 404});
         const currentSubject = Array.isArray(current.subjects) ? current.subjects[0] : current.subjects;
         if (currentSubject?.name !== subjectName) {
           const {data: subjects, error: subjectError} = await ctx.auth.supabase.from('subjects')
             .select('id').eq('name', subjectName).eq('organisation_id', ctx.auth.organisationId!).limit(2);
-          if (subjectError) return NextResponse.json({error: subjectError.message}, {status: 400});
+          if (subjectError) return NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: 400});
           if (subjects?.length !== 1) return NextResponse.json({error: 'Choose an existing, uniquely named subject before changing this class.'}, {status: 400});
           fields.subject_id = subjects[0].id;
         }
@@ -170,7 +170,7 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{mo
       delete fields.class_id;
       const {data: current, error: currentError} = await ctx.auth.supabase.from('sessions')
         .select('starts_at,ends_at').eq('id', id).eq('organisation_id', ctx.auth.organisationId!).maybeSingle();
-      if (currentError) return NextResponse.json({error: currentError.message}, {status: 400});
+      if (currentError) return NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: 400});
       if (!current) return NextResponse.json({error: 'Lesson not found'}, {status: 404});
       const merged = {...current, ...fields};
       if (new Date(String(merged.ends_at)) <= new Date(String(merged.starts_at))) {
@@ -199,7 +199,7 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{mo
           {recording_id: id, organisation_id: ctx.auth.organisationId!, youtube_video_id: newVideoId},
           {onConflict: 'recording_id'}
         );
-      if (sourceError) return NextResponse.json({error: sourceError.message}, {status: 400});
+      if (sourceError) return NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: 400});
     }
 
     if (module === 'lessons' && newMeetingUrl) {
@@ -207,7 +207,7 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{mo
         p_session: id,
         p_url: newMeetingUrl,
       });
-      if (meetingError) return NextResponse.json({error: meetingError.message}, {status: 400});
+      if (meetingError) return NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: 400});
     }
 
     if (!Object.keys(fields).length) {
@@ -222,7 +222,7 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{mo
       .select()
       .single();
 
-    if (error) return NextResponse.json({error: error.message}, {status: 400});
+    if (error) return NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: 400});
     return NextResponse.json(module==='exam-questions'?{id}:data);
   } catch (e) {
     return NextResponse.json({error: e instanceof Error ? e.message : 'Invalid input'}, {status: 400});

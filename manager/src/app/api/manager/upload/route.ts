@@ -19,6 +19,6 @@ export async function POST(request:Request){
  const bytes=new Uint8Array(await file.arrayBuffer());
  if(!isSupportedUpload(bytes,file.type))return NextResponse.json({error:'File contents do not match the selected type'},{status:400});
  const{data,error}=await supabase.storage.from('mentora-manager-media').upload(path,bytes,{contentType:file.type,upsert:false});
- if(error)return NextResponse.json({error:error.message},{status:400});
+ if(error)return NextResponse.json({error:'Unable to complete this request. Please check your access and try again.'},{status:400});
  return NextResponse.json({path:data?.path||path});
 }
