@@ -83,6 +83,25 @@ test('inventory reports present and missing relations and RPC signatures', async
   assert.equal(rpcs.rows.find(t => t.name === 'mm_finish_exam').result,null);
   await db.exec(await sql('checks/specialists.sql'));
 });
+test('inventory covers Manager modules and the roster invitation columns', async () => {
+  const inventory = await sql('checks/inventory.sql');
+  await db.exec('BEGIN');
+  try {
+    await db.exec(`CREATE TABLE invite_codes (
+      id uuid, code text, role text, class_id uuid, organisation_id uuid,
+      created_by uuid, uses_left integer, created_at timestamptz
+    )`);
+    const [tables,,summary] = await db.exec(inventory);
+    const names = new Set(tables.rows.map(row => row.name));
+    assert.ok(names.has('invite_codes'));
+    assert.ok(!names.has('invites'));
+    assert.ok(names.has('mm_notification_templates'));
+    assert.deepEqual(summary.rows[0].missing_invite_columns, ['expires_at']);
+    await db.exec('ALTER TABLE invite_codes ADD COLUMN expires_at timestamptz');
+    assert.deepEqual((await db.exec(inventory))[2].rows[0].missing_invite_columns, []);
+  } finally { await db.exec('ROLLBACK'); }
+});
+
 test('staging report distinguishes missing migrations and reads private bucket metadata', async () => {
   await db.exec(`
     CREATE SCHEMA supabase_migrations;
