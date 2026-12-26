@@ -157,3 +157,36 @@ test('Project B history report requires one version for each of the four migrati
     await history.exec('COMMIT');
   } finally { await history.close(); }
 });
+
+test('Project B recovery report distinguishes history from retained SQL without exposing it', async () => {
+  const local = new PGlite();
+  try {
+    const report = await sql('checks/project-b-recovery.sql');
+    const run = async () => (await local.query(report)).rows;
+    await local.exec(`
+      CREATE SCHEMA supabase_migrations;
+      CREATE TABLE supabase_migrations.schema_migrations(name text,version text);
+      INSERT INTO supabase_migrations.schema_migrations VALUES
+        ('mentora_staging_baseline','20261225103108'),
+        ('mentora_staging_portal_contract','20261225103129'),
+        ('mentora_staging_upload_limit','20261225103252'),
+        ('mentora_staging_column_grants','wrong');
+    `);
+    assert.deepEqual((await run()).map(r => r.status), ['no SQL','no SQL','no SQL','version mismatch']);
+    await local.exec(`
+      ALTER TABLE supabase_migrations.schema_migrations ADD COLUMN statements text[];
+      UPDATE supabase_migrations.schema_migrations SET statements = CASE name
+        WHEN 'mentora_staging_baseline' THEN ARRAY['SELECT 123','SELECT 456']
+        WHEN 'mentora_staging_portal_contract' THEN ARRAY['SELECT 789',chr(10)]
+        ELSE ARRAY[]::text[] END;
+      BEGIN READ ONLY;
+    `);
+    const result = await run();
+    assert.deepEqual(result.map(r => r.status), ['SQL present','check entries','no SQL','version mismatch']);
+    assert.equal(result[0].statement_count,2);
+    assert.equal(result[0].sql_bytes,20);
+    assert.match(result[0].statements_sha256,/^[a-f0-9]{64}$/);
+    assert(!JSON.stringify(result).includes('SELECT'));
+    await local.exec('COMMIT');
+  } finally { await local.close(); }
+});

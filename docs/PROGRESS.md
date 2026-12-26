@@ -47,3 +47,11 @@ Commit 9057ed4 fixes a 500 after recording completion. Both builds passed and 15
 The [offline recovery rehearsal](BACKUP-RESTORE.md) passed with the Project B API model, 20 synthetic rows, 13 internal foreign keys, one private PNG and four owner-supplied migration entries. The scripts suite also passed. Full hosted schema recovery and provider retention remain open. The supplied Project B admin key still worked during extraction. Both test accounts stayed disabled.
 
 GitHub reported push permission. Only main at 4ffa11c was advertised, with no branch protection reported. There were no repository workflows on main, rulesets, environments or deployment records returned. The proposed checks.yml runs read-only CI. A dry run proposed creating feature/lms-m1-recovery. Repository webhook inspection returned HTTP 403. Neither Netlify configuration specifies the production branch and hosted site settings were unavailable. No push occurred. Verify both sites' production branches, build hooks and external push integrations before pushing. The downloadable archive includes a separate offline sample, source ZIP, bundle, patch, manifest and checksums.
+
+## M1 pooler follow-up
+
+The Project B dashboard screenshot reports that the Free plan excludes scheduled backups. The supplied SQL result shows PostgreSQL 17.12 and no mentora_backup_reader role. The current Cloud version matches the published version and allows the Project B API and session pooler hosts. Auth settings returned HTTP 200. Direct DNS failed for the pooler. The configured proxy accepted CONNECT on 5432 then closed the PostgreSQL SSL request before authentication. No login or role creation was attempted.
+
+Run [the recovery metadata check](../supabase/checks/project-b-recovery.sql) in Project B SQL Editor. It reports retained statement counts, byte counts and SHA-256 over the UTF-8 PostgreSQL JSONB array representation. Keep actual bodies private. A positive count cannot establish complete DDL or successful replay. A protected schema export and isolated replay remain necessary. GitHub still advertised only main and webhook inspection returned 403. No push or deployment.
+
+All 16 local database and quota tests passed, including the new recovery metadata test. The hosted query remains pending.
