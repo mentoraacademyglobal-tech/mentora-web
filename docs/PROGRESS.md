@@ -16,9 +16,11 @@ GitHub advertised only main. Local refs, reflog, stash, object checks and worksp
 - Both production builds passed with the Project B URL and publishable key present, demo mode off. Both local /login pages returned 200. Signed-out Student dashboard, messages and profile returned 307. Manager dashboard streamed a Next.js redirect to /login. No authenticated session was verified.
 - 124 local tests passed including 11 PGlite tests. The new migration report was tested in a read-only transaction with synthetic history. Both lint and type checks, inventory comparison and Manager timezone runs passed.
 
+- Network rule active. The published runtime reached Project B. Auth settings and Storage returned HTTP 200. The signed-out mm_portal_access call returned HTTP 401 and SQLSTATE 42501. The private bucket was absent from the anonymous list. All nine additional checks in 755e8ba passed, including six local portal checks. No hosted history or authenticated workflow is inferred from these results.
+
 ## Outstanding release gates
 
-1. Publish the pending restricted network rule for xqdnmvnzrgawadooshhl.supabase.co and connect the authorized Project B integration. The proxy rejected the tunnel with HTTP 403 before Supabase could validate the key. Follow STAGING.md and SCHEMA-REVIEW.md. No remote database was changed. Recover verified DDL before adding staging migrations.
+1. Obtain Project B migration status rows using supabase/checks/project-b-migrations.sql or the authorized connector. No admin integration was available in this session. No hosted migration was changed.
 2. Verify account lifecycle, roles, exam and recording behavior, cross-instance quotas, private Storage, authenticated dashboards and authenticated Student rendering.
 3. Confirm hosted restore capability and complete a disposable full rehearsal.
 4. Verify both Netlify sites and any other deploy hooks exclude the feature branch from production. Git read succeeded. Write permission and branch protection remain unknown. Push only when safe and compare the remote branch SHA with local HEAD. Until then download the verified bundle and source ZIP.

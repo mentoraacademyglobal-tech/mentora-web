@@ -31,3 +31,13 @@ The GitHub workflow needs the repository Actions variable MENTORA_STAGING_PUBLIS
 The baseline lacked scripts/staging.test.mjs and the scripts package. The six Student and four Manager test differences cannot be mapped to lost cases without the original files. The new suites cover request timing, active role lookup, suspension responses, specialist module grants, multipart limits, rejected quota calls, simulated uploads, actual index behavior, database restore and catalogue reporting. The same guard tests run in both portals. Counts do not imply historical coverage parity.
 
 Lint, type checks and local tests passed. Both local production builds and sign-in pages passed with Project B settings. Signed-out redirects were confirmed. Migration history checks used synthetic data only. Live checks are listed in STAGING.md.
+
+## Project B smoke checks
+
+Build both apps with the Project B public settings and demo mode disabled. Start Manager on 127.0.0.1 port 3000 and Student on port 3001 using npm run start with the README hostname and port options. Enable NODE_USE_ENV_PROXY=1 on the cloud machine. From the repository root run
+
+```sh
+node --use-env-proxy --test scripts/project-b-smoke.mjs
+```
+
+These nine additional checks passed separately from the 124 local tests. Three use live Project B APIs and six use local portals without a session. The Storage check covers anonymous listing only. Neither signed download expiry nor migration history can be established by this suite.
