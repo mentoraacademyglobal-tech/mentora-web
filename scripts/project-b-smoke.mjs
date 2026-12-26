@@ -1,0 +1,58 @@
+// Opt-in. Never run against a different project or send a key to local portals.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+const project = 'https://xqdnmvnzrgawadooshhl.supabase.co';
+const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+if (process.env.NEXT_PUBLIC_SUPABASE_URL !== project || !key?.startsWith('sb_publishable_')) {
+  throw new Error('Project B URL and publishable key required');
+}
+if (process.env.NEXT_PUBLIC_MENTORA_DEMO === '1') throw new Error('Disable demo mode');
+
+function request(url, options = {}) {
+  return fetch(url, { ...options, redirect: 'manual', signal: AbortSignal.timeout(15000) });
+}
+const local = (port, path) => request('http://127.0.0.1:' + port + path);
+
+test('Project B Auth accepts the publishable key', async () => {
+  const r = await request(project + '/auth/v1/settings', { headers: { apikey: key } });
+  assert.equal(r.status, 200);
+  assert.equal(typeof (await r.json()).disable_signup, 'boolean');
+});
+
+test('Project B denies signed-out portal access', async () => {
+  const r = await request(project + '/rest/v1/rpc/mm_portal_access', {
+    method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' }, body: '{}',
+  });
+  assert.equal(r.status, 401);
+  assert.equal((await r.json()).code, '42501');
+});
+
+test('Project B anonymous bucket listing omits Manager media', async () => {
+  const r = await request(project + '/storage/v1/bucket', { headers: { apikey: key } });
+  assert.equal(r.status, 200);
+  const buckets = await r.json();
+  assert.ok(Array.isArray(buckets));
+  assert.ok(!buckets.some(b => b.id === 'mentora-manager-media' || b.name === 'mentora-manager-media'));
+});
+
+for (const [port, name] of [[3000, 'Manager'], [3001, 'Student']]) {
+  test(name + ' login renders', async () => {
+    const r = await local(port, '/login');
+    assert.equal(r.status, 200);
+    assert.ok((await r.text()).includes('Welcome back'));
+  });
+}
+test('Manager dashboard redirects to login, including streamed redirects', async () => {
+  const r = await local(3000, '/dashboard');
+  if (r.status === 307) return assert.equal(r.headers.get('location'), '/login');
+  assert.equal(r.status, 200);
+  assert.ok((await r.text()).includes('NEXT_REDIRECT;replace;/login;307;'));
+});
+for (const page of ['dashboard', 'messages', 'profile']) {
+  test('Student login preserves return path for ' + page, async () => {
+    const r = await local(3001, '/' + page);
+    assert.equal(r.status, 307);
+    assert.equal(r.headers.get('location'), '/login?next=%2F' + page);
+  });
+}
