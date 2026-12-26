@@ -8,4 +8,17 @@ The generated inventory identifies 48 literal relation candidates and 25 RPC nam
 
 The historical report gives 70 public tables, one view, 112 indexes after changes, 325 constraints, 45 baseline routines, five baseline triggers, 313 public policies, seven storage object policies and one private bucket. None has been reconfirmed. Verify bucket limit 10485760 and allowed types PDF, JPEG, PNG, WebP and ZIP.
 
-Compare migration names mentora_staging_baseline, mentora_staging_portal_contract, mentora_staging_upload_limit and mentora_staging_column_grants with the hosted versions. Retrieve and review the original statements and current definitions before reconstructing files. Record version, source, differences and replay results. Preserve private exam snapshots. Do not replace the database functions with test doubles in deployment.
+## Project B migration history
+
+The owner supplied four recorded rows from the Project B SQL Editor. Each expected name had exactly one nonempty version. The read-only history check now flags a changed version.
+
+| Migration | Recorded version |
+|---|---|
+| mentora_staging_baseline | 20261225103108 |
+| mentora_staging_portal_contract | 20261225103129 |
+| mentora_staging_upload_limit | 20261225103252 |
+| mentora_staging_column_grants | 20261225103424 |
+
+History confirms registration only. Compare the current definitions and obtain reviewed migration statements before rehearsing a clean install. Do not replay these four migrations on Project B.
+
+For a compact first comparison, run supabase/checks/project-b-summary.sql in Project B. Its single metadata row includes five RPC signatures and authenticated grants, the media configuration, policy counts and the recording index. The query passed a synthetic PGlite rehearsal. Live results remain pending.

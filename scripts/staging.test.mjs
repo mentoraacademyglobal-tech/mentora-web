@@ -86,6 +86,12 @@ test('staging report distinguishes missing migrations and reads private bucket m
   assert.equal(reports[0].rows.filter(row => row.version === null).length,3);
   assert.equal(reports[1].rows[0].public,false);
   assert.equal(reports.at(-1).rows[0].private_buckets,1);
+  const { rows: [summary] } = await db.query(await sql('checks/project-b-summary.sql'));
+  assert.equal(summary.media.private, true);
+  assert.match(summary.completion_index, /CREATE UNIQUE INDEX/);
+  assert.equal(summary.routines.length, 5);
+  assert.equal(summary.routines.find(r => r.name === 'mm_take_upload_slot').result, 'boolean');
+  assert.equal(summary.routines.find(r => r.name === 'mm_begin_exam').result, null);
 });
 
 test('Project B history report requires one version for each of the four migration names', async () => {
@@ -105,11 +111,16 @@ test('Project B history report requires one version for each of the four migrati
     ));
     assert.deepEqual(await statuses(), {
       mentora_staging_baseline:'duplicate', mentora_staging_portal_contract:'missing version',
-      mentora_staging_upload_limit:'recorded', mentora_staging_column_grants:'missing',
+      mentora_staging_upload_limit:'version mismatch', mentora_staging_column_grants:'missing',
     });
     await history.exec(`
       UPDATE supabase_migrations.schema_migrations SET name='mentora_staging_column_grants' WHERE version='02';
-      UPDATE supabase_migrations.schema_migrations SET version='05' WHERE version='';
+      UPDATE supabase_migrations.schema_migrations SET version = CASE name
+        WHEN 'mentora_staging_baseline' THEN '20261225103108'
+        WHEN 'mentora_staging_portal_contract' THEN '20261225103129'
+        WHEN 'mentora_staging_upload_limit' THEN '20261225103252'
+        WHEN 'mentora_staging_column_grants' THEN '20261225103424'
+        ELSE version END;
       BEGIN READ ONLY;
     `);
     assert.deepEqual(Object.values(await statuses()),Array(4).fill('recorded'));

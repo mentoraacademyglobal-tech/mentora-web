@@ -18,9 +18,11 @@ GitHub advertised only main. Local refs, reflog, stash, object checks and worksp
 
 - Network rule active. The published runtime reached Project B. Auth settings and Storage returned HTTP 200. The signed-out mm_portal_access call returned HTTP 401 and SQLSTATE 42501. The private bucket was absent from the anonymous list. All nine additional checks in 755e8ba passed, including six local portal checks. No hosted history or authenticated workflow is inferred from these results.
 
+- The owner supplied Project B history results for all four expected migrations. Versions are recorded in SCHEMA-REVIEW.md. The local regression test also checks for a changed version.
+
 ## Outstanding release gates
 
-1. Obtain Project B migration status rows using supabase/checks/project-b-migrations.sql or the authorized connector. No admin integration was available in this session. No hosted migration was changed.
+1. Reconcile the installed schema with the application and recover reviewed migration definitions. The history check is complete.
 2. Verify account lifecycle, roles, exam and recording behavior, cross-instance quotas, private Storage, authenticated dashboards and authenticated Student rendering.
 3. Confirm hosted restore capability and complete a disposable full rehearsal.
 4. Verify both Netlify sites and any other deploy hooks exclude the feature branch from production. Git read succeeded. Write permission and branch protection remain unknown. Push only when safe and compare the remote branch SHA with local HEAD. Until then download the verified bundle and source ZIP.
