@@ -23,10 +23,11 @@ The GitHub workflow needs the repository Actions variable MENTORA_STAGING_PUBLIS
 
 | Suite | Historical report | Current baseline | Recovery branch |
 |---|---:|---:|---:|
-| Student | 83 | 77 | 98 |
-| Manager | 19 | 15 | 31 |
+| Student | 83 | 77 | 103 |
+| Manager | 19 | 15 | 35 |
 | Database | 9 | 0 | 12 |
-| Total | 111 | 92 | 141 |
+| Cross-portal quota | — | — | 3 |
+| Total | 111 | 92 | 153 |
 
 The baseline lacked scripts/staging.test.mjs and the scripts package. The six Student and four Manager test differences cannot be mapped to lost cases without the original files. The new suites cover request timing, active role lookup, suspension responses, specialist module grants, multipart limits, rejected quota calls, simulated uploads, actual index behavior, database restore and catalogue reporting. The same guard tests run in both portals. Counts do not imply historical coverage parity.
 
@@ -40,8 +41,12 @@ Build both apps with the Project B public settings and demo mode disabled. Start
 node --use-env-proxy --test scripts/project-b-smoke.mjs
 ```
 
-These nine additional checks passed separately from the 141 local tests. Three use live Project B APIs and six use local portals without a session. The Storage check covers anonymous listing only. Neither signed download expiry nor migration history can be established by this suite.
+These nine additional checks passed separately from the 153 local tests. Three use live Project B APIs and six use local portals without a session. The Storage check covers anonymous listing only. Neither signed download expiry nor migration history can be established by this suite.
 
 The Student route tests simulate Supabase responses for start/resume, grading retries, recording progress and private download signing. They confirm that the runner gets an error on incomplete grades, that zero is accepted, and that the app requests a fresh 60-second link. Verify live JSON fields, signing and expiry separately.
 
 Invitation coverage includes two Student query tests, four Manager onboarding tests and a disposable PostgreSQL inventory test. The tests verify query construction, read versus write permission, organization filters, revocation and missing column reporting. They do not issue any invitations or validate a live redemption.
+
+The Manager membership tests simulate active access, suspension, restoration, role and organization changes, logout and a database error. Student proxy tests use real Next.js requests with simulated authentication and access responses. The cross-portal tests import both upload guards independently, simulate one shared RPC response sequence, and test identity separation and the 60-second boundary with a controlled clock. These checks cannot establish how the hosted database counts attempts.
+
+The latest run passed 153 local tests and nine additional checks (six local, three Project B). Both builds, type checks, lint and the two Manager timezone runs passed. Repeat runs are counted once.

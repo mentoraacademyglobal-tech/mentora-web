@@ -8,8 +8,20 @@ The owner supplied the original inventory result for Project B. Of 48 names, 47 
 
 The Student class roster helper read invites and filtered on redeemed_at. It now follows the creation and Manager onboarding paths by reading invite_codes, requiring positive uses and checking the optional expiry. No new table is needed. The Manager module slug remains invites. No active page call to the roster helper was found, so no user-visible incident is inferred.
 
-The updated inventory covers 57 relations and the same 25 routines. It drops invites and loads the Manager module registry using Node 24. Ten registry tables were absent from the original query and remain unconfirmed on Project B. These are mm_assessments, mm_student_groups, mm_exam_questions, mm_tute_categories, mm_tute_coupons, mm_gallery, mm_testimonials, mm_grades, mm_types and mm_notification_templates. Signed-out HEAD requests returned 401, which does not establish whether the tables exist. Other dynamic names and columns require separate review.
- The app expects mm_take_upload_slot() to return a boolean. Any other response blocks uploads pending reconciliation.
+## Updated Project B inventory
+
+The owner returned the summary from supabase/checks/inventory.sql. Regenerating the inventory from the current source produced byte-identical SQL. The registry includes ten Manager tables omitted by the earlier scan. The obsolete invites reference has been removed.
+
+| Scope | Expected | Missing | Result |
+|---|---:|---:|---|
+| Public relation names | 57 | 0 | All resolve |
+| invite_codes column names | 9 | 0 | All present |
+| Public function names | 25 | 0 | All present |
+| Function names with an authenticated EXECUTE grant on at least one overload | 25 | 0 | All covered |
+
+The checked invitation columns were id, code, role, class_id, organisation_id, uses_left, expires_at, created_at and created_by. No invitation migration is indicated by these results.
+
+The updated summary resolves the previous ten unknowns. It does not check column types, default values, the full set of overload signatures, or row visibility for a particular user. No service-role access or production connection was used.
 
 The historical report gives 70 public tables, one view, 112 indexes after changes, 325 constraints, 45 baseline routines, five baseline triggers, 313 public policies, seven storage object policies and one private bucket. The view, total index count, constraints, routine count, trigger count and total private bucket count still require catalogue evidence.
 
