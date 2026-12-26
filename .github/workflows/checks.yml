@@ -15,8 +15,8 @@ jobs:
       run:
         working-directory: ${{ matrix.portal }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
       - run: npm ci
@@ -26,18 +26,41 @@ jobs:
       - run: TZ=UTC npm test
       - if: matrix.portal == 'manager'
         run: TZ=Asia/Colombo npm test
-      - name: Build with Project B public settings
+      - name: Require Project B configuration for manual verification
+        if: github.event_name == 'workflow_dispatch' && vars.MENTORA_STAGING_PUBLISHABLE_KEY == ''
+        run: |
+          echo "::error::Set MENTORA_STAGING_PUBLISHABLE_KEY for Project B verification."
+          exit 1
+      - name: Compile without staging access
+        if: vars.MENTORA_STAGING_PUBLISHABLE_KEY == ''
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://offline.invalid
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: offline-build-only
+        run: |
+          echo "::warning::Project B variable unavailable. Compile only. No staging verification or deployable artifact."
+          npm run build
+      - name: Verify Project B settings and build
+        if: vars.MENTORA_STAGING_PUBLISHABLE_KEY != ''
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://xqdnmvnzrgawadooshhl.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.MENTORA_STAGING_PUBLISHABLE_KEY }}
         run: |
-          test -n "$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" || { echo 'Set MENTORA_STAGING_PUBLISHABLE_KEY'; exit 1; }
+          node --input-type=module <<'JS'
+          const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+          if (!key?.startsWith('sb_publishable_')) throw Error('Expected a Supabase publishable key');
+          const response = await fetch(process.env.NEXT_PUBLIC_SUPABASE_URL + '/auth/v1/settings', {
+            headers: { apikey: key }, redirect: 'error', signal: AbortSignal.timeout(15000)
+          });
+          if (!response.ok || typeof (await response.json()).disable_signup !== 'boolean') {
+            throw Error('Project B Auth validation failed');
+          }
+          JS
           npm run build
   contracts:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
       - run: npm ci --prefix scripts --ignore-scripts
