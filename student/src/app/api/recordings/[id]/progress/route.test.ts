@@ -17,67 +17,25 @@ const send = (completed = true) =>
     { params: Promise.resolve({ id }) },
   );
 
-it("synchronizes replays and treats only the completion index conflict as success", async () => {
-  let logged = false;
-  const insert = vi.fn(async () => {
-    if (logged)
-      return { error: { code: "23505", message: "mm_student_activity_recording_completed_once" } };
-    logged = true;
-    return { error: null };
-  });
-  db.rpc.mockResolvedValue({ error: null });
-  db.from.mockImplementation((table) => ({
-    select() {
-      return this;
-    },
-    eq() {
-      return this;
-    },
-    limit() {
-      return this;
-    },
-    maybeSingle: async () => ({
-      data: table === "recordings" ? { organisation_id: "org" } : logged ? { id: "existing" } : null,
-    }),
-    insert,
-  }));
-  expect((await Promise.all([send(), send()])).map((r) => r.status)).toEqual([204, 204]);
-  expect(insert).toHaveBeenCalledTimes(2);
+it("delegates concurrent completions and subsequent playback to the RPC without touching audit rows", async () => {
+  db.rpc.mockClear().mockResolvedValue({ error: null });
+  expect((await Promise.all([send(), send()])).map(r => r.status)).toEqual([204, 204]);
   expect((await send(false)).status).toBe(204);
-  expect((await send()).status).toBe(204);
-  expect(insert).toHaveBeenCalledTimes(2);
-  expect(db.rpc).toHaveBeenCalledTimes(4);
-  expect(db.rpc).toHaveBeenLastCalledWith(
-    "save_recording_progress",
-    expect.objectContaining({ p_completed: true }),
-  );
+  expect(db.rpc.mock.calls.map(([, args]) => args.p_completed)).toEqual([true, true, false]);
+  expect(db.from).not.toHaveBeenCalled();
 });
 
-it("reports activity read failures without dropping progress", async () => {
-  db.rpc.mockResolvedValue({ error: null });
-  db.from.mockImplementation(() => ({
-    select() {
-      return this;
-    },
-    eq() {
-      return this;
-    },
-    limit() {
-      return this;
-    },
-    maybeSingle: async () => ({ data: null, error: { message: "unavailable" } }),
-  }));
-  expect((await send()).status).toBe(500);
-  expect(db.rpc).toHaveBeenLastCalledWith(
-    "save_recording_progress",
-    expect.objectContaining({ p_seconds: 93 }),
-  );
-});
+it.each([["42501",403],["P0001",403],["23505",500],["XX000",500]] as const)(
+  "reports RPC failure %s without exposing database messages", async (code, status) => {
+    db.rpc.mockResolvedValueOnce({error:{code, message:"internal database detail"}});
+    const response = await send();
+    expect(response.status).toBe(status);
+    expect(await response.text()).not.toContain("internal database detail");
+    expect(db.from).not.toHaveBeenCalled();
+  },
+);
 
 it("uses the granted three-argument overload even for incomplete playback", async () => {
-  const query = {select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(),
-    limit: vi.fn().mockReturnThis(), maybeSingle: async () => ({data:null})};
-  db.from.mockReturnValue(query);
   db.rpc.mockResolvedValue({data:null,error:null});
   expect((await send(false)).status).toBe(204);
   expect(db.rpc).toHaveBeenLastCalledWith("save_recording_progress", {

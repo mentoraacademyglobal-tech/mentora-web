@@ -20,43 +20,18 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   } = await supabase.auth.getUser();
   if (!user) return new NextResponse(null, { status: 401 });
 
-  const failure = () => NextResponse.json(
-    { error: "Recording completion could not be synchronized." }, { status: 500 }
-  );
-  const prior = await supabase.from("mm_student_activity").select("id")
-    .eq("student_id", user.id).eq("resource_type", "recording")
-    .eq("resource_id", id).eq("action", "recording_completed").limit(1).maybeSingle();
-
-  // Keep completion sticky even when revisiting an earlier position.
+  // The RPC owns sticky completion and the single audit event. Students
+  // cannot reliably read that event under the activity table's policies.
   const { error } = await supabase.rpc("save_recording_progress", {
     p_recording: id,
     p_seconds: seconds,
-    p_completed: completed || !!prior.data,
+    p_completed: completed,
   });
 
   if (error) return NextResponse.json(
     {error: 'Recording progress could not be saved.'},
     {status: error.code === '42501' || error.code === 'P0001' ? 403 : 500}
   );
-
-  if (prior.error) return failure();
-  if (completed && !prior.data) {
-    const { data: rec, error: lookupError } = await supabase.from("recordings")
-      .select("organisation_id, title").eq("id", id).maybeSingle();
-    if (lookupError || !rec?.organisation_id) return failure();
-
-    // The unique index arbitrates simultaneous first completions across workers.
-    const { error: insertError } = await supabase.from("mm_student_activity").insert({
-      organisation_id: rec.organisation_id,
-      student_id: user.id,
-      action: "recording_completed",
-      resource_type: "recording",
-      resource_id: id,
-      metadata: { title: rec.title, seconds, timestamp: new Date().toISOString() },
-    });
-    if (insertError && (insertError.code !== "23505" ||
-        !insertError.message.includes("mm_student_activity_recording_completed_once"))) return failure();
-  }
 
   return new NextResponse(null, { status: 204 });
 }
