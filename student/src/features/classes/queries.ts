@@ -149,7 +149,7 @@ export async function getManagerSessionExtras(
 }
 
 export async function getAdminClassDetail(supabase: SupabaseClient, classId: string) {
-  const [{ data: teachers }, { data: students }, { data: orgTeachers }, { data: invites }] = await Promise.all([
+  const [{ data: teachers }, { data: students }, { data: orgTeachers }, { data: invites, error: inviteError }] = await Promise.all([
     supabase.from("class_teachers").select("teacher_id, profiles(full_name, email)").eq("class_id", classId),
     supabase
       .from("enrolments")
@@ -162,13 +162,15 @@ export async function getAdminClassDetail(supabase: SupabaseClient, classId: str
       .select("user_id, profiles(full_name, email)")
       .in("role", ["teacher", "admin", "super_admin"]),
     supabase
-      .from("invites")
+      .from("invite_codes")
       .select("id, code, role, uses_left, expires_at")
       .eq("class_id", classId)
-      .is("redeemed_at", null)
+      .gt("uses_left", 0)
+      .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
       .order("created_at", { ascending: false }),
   ]);
 
+  if (inviteError) throw new Error("Unable to load class invitations.");
   const classTeachers = (teachers ?? []) as TeacherRow[];
   return {
     classTeachers,
