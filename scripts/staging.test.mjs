@@ -72,3 +72,18 @@ test('inventory reports present and missing relations and RPC signatures', async
   assert.equal(rpcs.rows.find(t => t.name === 'mm_finish_exam').result,null);
   await db.exec(await sql('checks/specialists.sql'));
 });
+test('staging report distinguishes missing migrations and reads private bucket metadata', async () => {
+  await db.exec(`
+    CREATE SCHEMA supabase_migrations;
+    CREATE TABLE supabase_migrations.schema_migrations (name text, version text);
+    INSERT INTO supabase_migrations.schema_migrations VALUES ('mentora_staging_baseline','sample');
+    CREATE SCHEMA storage;
+    CREATE TABLE storage.buckets (id text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+    INSERT INTO storage.buckets VALUES ('mentora-manager-media',false,10485760,ARRAY['application/pdf']);
+  `);
+  const reports = await db.exec(await sql('checks/staging.sql'));
+  assert.equal(reports[0].rows.length,4);
+  assert.equal(reports[0].rows.filter(row => row.version === null).length,3);
+  assert.equal(reports[1].rows[0].public,false);
+  assert.equal(reports.at(-1).rows[0].private_buckets,1);
+});

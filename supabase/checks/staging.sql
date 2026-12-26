@@ -19,3 +19,16 @@ SELECT schemaname, tablename, policyname, roles, cmd FROM pg_policies
  WHERE schemaname IN ('public','storage');
 SELECT grantee,table_name,column_name,privilege_type FROM information_schema.column_privileges
  WHERE table_schema='public' AND grantee IN ('authenticated','anon');
+
+-- Compare these counts with the historical handover, then review definitions.
+SELECT
+ (SELECT count(*) FROM pg_tables WHERE schemaname='public') AS tables,
+ (SELECT count(*) FROM pg_views WHERE schemaname='public') AS views,
+ (SELECT count(*) FROM pg_indexes WHERE schemaname='public') AS indexes,
+ (SELECT count(*) FROM pg_constraint WHERE connamespace='public'::regnamespace) AS constraints,
+ (SELECT count(*) FROM pg_proc WHERE pronamespace='public'::regnamespace) AS routines,
+ (SELECT count(*) FROM pg_trigger WHERE NOT tgisinternal AND tgrelid IN
+    (SELECT oid FROM pg_class WHERE relnamespace='public'::regnamespace)) AS triggers,
+ (SELECT count(*) FROM pg_policies WHERE schemaname='public') AS public_policies,
+ (SELECT count(*) FROM pg_policies WHERE schemaname='storage' AND tablename='objects') AS object_policies,
+ (SELECT count(*) FROM storage.buckets WHERE NOT public) AS private_buckets;
