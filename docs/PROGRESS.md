@@ -41,3 +41,9 @@ Commit 9057ed4 fixes a 500 after recording completion. Both builds passed and 15
 3. Confirm hosted restore capability and complete a disposable full rehearsal.
 4. Verify both Netlify sites and any other deploy hooks exclude the feature branch from production. Git read succeeded. Write permission and branch protection remain unknown. Push only when safe and compare the remote branch SHA with local HEAD. Until then download the verified bundle and source ZIP.
 5. Review M1 evidence before starting M2. No merge, production access or deployment occurred.
+
+## M1 recovery follow-up
+
+The [offline recovery rehearsal](BACKUP-RESTORE.md) passed with the Project B API model, 20 synthetic rows, 13 internal foreign keys, one private PNG and four owner-supplied migration entries. The scripts suite also passed. Full hosted schema recovery and provider retention remain open. The supplied Project B admin key still worked during extraction. Both test accounts stayed disabled.
+
+GitHub reported push permission. Only main at 4ffa11c was advertised, with no branch protection reported. There were no repository workflows on main, rulesets, environments or deployment records returned. The proposed checks.yml runs read-only CI. A dry run proposed creating feature/lms-m1-recovery. Repository webhook inspection returned HTTP 403. Neither Netlify configuration specifies the production branch and hosted site settings were unavailable. No push occurred. Verify both sites' production branches, build hooks and external push integrations before pushing. The downloadable archive includes a separate offline sample, source ZIP, bundle, patch, manifest and checksums.
