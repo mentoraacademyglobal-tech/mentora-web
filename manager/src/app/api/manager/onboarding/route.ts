@@ -15,16 +15,16 @@ const createSchema = z.object({
 const revokeSchema = z.object({ action: z.literal('revoke'), id: uuid });
 const inputSchema = z.discriminatedUnion('action', [createSchema, revokeSchema]);
 
-async function authorised() {
+async function authorised(action: 'read' | 'write') {
   // Reuse the same canonical membership-based manager authorization as all other pages.
-  const ctx = await managerContext('invites');
+  const ctx = await managerContext('invites', action);
   if (ctx.error || !ctx.auth || !ctx.auth.organisationId)
     return { error: ctx.error ?? NextResponse.json({ error: 'Forbidden' }, { status: 403 }), auth: null };
   return { error: null, auth: ctx.auth };
 }
 
 export async function GET() {
-  const ctx = await authorised();
+  const ctx = await authorised('read');
   if (!ctx.auth) return ctx.error!;
   const sb = ctx.auth.supabase;
   const org = ctx.auth.organisationId!;
@@ -39,7 +39,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const ctx = await authorised();
+  const ctx = await authorised('write');
   if (!ctx.auth) return ctx.error!;
   const parsed = inputSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Invalid invitation request', details: parsed.error.flatten() }, { status: 400 });
