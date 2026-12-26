@@ -1,3 +1,4 @@
+import {guardedForm} from '@/lib/uploadGuard';
 import {NextRequest,NextResponse} from 'next/server';
 import {requireUser} from '@/lib/auth';
 import {isPaymentProof} from '@/lib/upload';
@@ -19,8 +20,8 @@ export async function POST(request: NextRequest) {
 
   if (memberErr || !membership) return NextResponse.json({error: 'Student membership required'}, {status: 403});
 
-  const formData = await request.formData().catch(() => null);
-  if (!formData) return NextResponse.json({error: 'No form data supplied'}, {status: 400});
+  const formData = await guardedForm(request, supabase, user.id, 5242880);
+  if (formData instanceof Response) return formData;
 
   const file = formData.get('file');
   if (!(file instanceof File)) return NextResponse.json({error: 'Bank transfer slip file is required'}, {status: 400});
@@ -46,7 +47,7 @@ export async function POST(request: NextRequest) {
     .upload(path, bytes, {contentType: file.type, upsert: false});
 
   if (error) {
-    console.error('Payment proof upload failed:', error.message);
+    console.error('Payment proof upload failed');
     return NextResponse.json({error: 'Your receipt could not be uploaded. Please try again; no receipt was submitted.'}, {status: 502});
   }
 
