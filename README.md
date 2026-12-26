@@ -1,6 +1,6 @@
 # Mentora Academy LMS
 
-Student and Manager are separate Next.js projects sharing Supabase. Start with [progress](docs/PROGRESS.md). This recovery branch requires an existing staging schema. The included migration alone cannot create a new academy.
+Student and Manager are separate Next.js projects sharing Supabase. Start with the [M1 completion report](docs/M1-COMPLETION.md) and [progress](docs/PROGRESS.md). This recovery branch requires an existing staging schema. The included migration alone cannot create a new academy.
 
 ## Install
 

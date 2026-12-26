@@ -2,6 +2,10 @@
 
 Branch feature/lms-m1-recovery starts at 4ffa11cd00b99e037c54fea9f9406c8bc8873420. Use git rev-parse HEAD for the backup commit and git diff --name-status 4ffa11c HEAD for its file manifest.
 
+## Current status
+
+See [M1 completion and outstanding work](M1-COMPLETION.md) and the [audit](AUDIT.md). The earlier entries below are chronological. Their pending items are superseded by later evidence.
+
 ## Recovery evidence
 
 GitHub advertised only main. Local refs, reflog, stash, object checks and workspace search found none of f32ec4d, b1a68c6, 61b3093, 623ac29 or 5b22144. Their uncommitted follow-up work and schema exports were unavailable. Only the recording migration survived. There was no previous docs tree, scripts package, workflow, staging, checks or proposals directory. Remote unadvertised objects and the previous machine remain unknown. The current work is reconstructed.
@@ -39,7 +43,7 @@ Commit 9057ed4 fixes a 500 after recording completion. Both builds passed and 15
 1. Compare the recovered definitions with any subsequent hosted changes. The four scripts and API column model passed isolated replay.
 2. Review the existing signed-link exposure window and review the recovered 30-second exam grace rule.
 3. Confirm hosted restore capability and complete a disposable full rehearsal.
-4. Verify both Netlify sites and any other deploy hooks exclude the feature branch from production. Git read succeeded. GitHub reported push permission and unprotected main. Webhook visibility remains blocked. Push only when safe and compare the remote branch SHA with local HEAD. Until then download the verified bundle and source ZIP.
+4. Keep production on hold. Both sites were reviewed and the feature branch backup was verified. Review protection for main before any future release.
 5. Review M1 evidence before starting M2. No merge, production access or deployment occurred.
 
 ## M1 recovery follow-up
@@ -63,3 +67,7 @@ The owner returned four SQL present results with exact names and versions, one s
 ## M1 isolated replay completed
 
 [Recovery report](M1-REPLAY.md) records four verified Project B SQL scripts, 323,489 bytes, the sample import order correction, dump and reload, schema and policy checks, role decisions, grading, recording and quota tests. This supersedes earlier pending script recovery notes. Raw SQL and the CSV are packaged privately outside Git. No hosted connections, push or deployment were used. GitHub and full service recovery gates remain open.
+
+## M1 closeout
+
+The owner confirmed one Netlify screenshot per portal. Both deploy only main, enable PR previews and show no build hooks. The repository webhook list was empty. Netlify and Codex were the two listed GitHub Apps. The 17e5753 backup was independently cloned and verified. On the initial CI run both portals exited at the build settings guard. Commit 2d00ea6 separated compilation from live staging verification. All three jobs passed in run 51963708290 with offline portal builds. Project B builds, 158 local tests, nine smoke checks and isolated replay passed in Cloud. Both temporary accounts remained disabled. See the final report for outstanding operational actions.

@@ -2,7 +2,7 @@
 
 **Current recovery status** — [All four Project B scripts were recovered and replayed locally](M1-REPLAY.md). Earlier missing-source observations describe the original checkout. Full service recovery remains open.
 
-Only 202612250001_recording_completion.sql survived. Its partial unique index covers one recording completion per student and resource. It requires an existing mm_student_activity table. No baseline DDL or hosted migration has been recovered.
+Only 202612250001_recording_completion.sql survived. Its partial unique index covers one recording completion per student and resource. It requires an existing mm_student_activity table. The owner later supplied migration history containing the baseline and three additional scripts. They were verified and restored privately.
 
 Run inventory.sql, staging.sql and specialists.sql in supabase/checks against Project B with authorized catalogue access. Check missing rows, overloads, argument names, return types and authenticated execute rights. Compare table columns with queries and Manager field definitions. Check policy expressions, column grants, constraints, triggers and index definitions. Counts alone cannot establish parity.
 
