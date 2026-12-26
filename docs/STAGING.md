@@ -11,3 +11,9 @@ A public key allows ordinary application access. Catalogue checks need an author
 3. Verify both routes against private mentora-manager-media. Check the 5 MiB receipt and 10 MiB Manager boundaries, MIME and signature rejection, signed downloads and expiry. Verify suspended users cannot request new links. Record the lifetime of already issued links separately.
 4. Check the shared 12 attempts per identity per 60 seconds across two workers. Confirm quota failures prevent writes. Review audit counts without logging student details.
 5. Test enrolled exam start/resume, grading snapshot privacy, retry consistency, deadline and proposed 30-second grace period. Confirm recording completion time stays fixed on replay while position updates.
+
+## Verify migration history
+
+In Project B SQL Editor, run supabase/checks/project-b-migrations.sql. Save the four names, statuses and versions. A recorded migration confirms a history entry only. Compare the actual schema separately. Investigate missing or repeated entries without replaying any migration. The app publishable key does not grant SQL Editor access.
+
+On this cloud machine use NODE_USE_ENV_PROXY=1 with Node 24 for outbound HTTP calls. The restricted network must also permit the Project B hostname. Verify that Supabase responds before attempting synthetic logins.

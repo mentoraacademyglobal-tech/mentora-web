@@ -87,3 +87,32 @@ test('staging report distinguishes missing migrations and reads private bucket m
   assert.equal(reports[1].rows[0].public,false);
   assert.equal(reports.at(-1).rows[0].private_buckets,1);
 });
+
+test('Project B history report requires one version for each of the four migration names', async () => {
+  const history = new PGlite();
+  try {
+    await history.exec(`
+      CREATE SCHEMA supabase_migrations;
+      CREATE TABLE supabase_migrations.schema_migrations (name text, version text PRIMARY KEY);
+      INSERT INTO supabase_migrations.schema_migrations VALUES
+        ('mentora_staging_baseline','01'), ('mentora_staging_baseline','02'),
+        ('mentora_staging_portal_contract',''), ('mentora_staging_upload_limit','03'),
+        ('unrelated','04');
+    `);
+    const report = await sql('checks/project-b-migrations.sql');
+    const statuses = async () => Object.fromEntries((await history.query(report)).rows.map(
+      row => [row.name,row.status]
+    ));
+    assert.deepEqual(await statuses(), {
+      mentora_staging_baseline:'duplicate', mentora_staging_portal_contract:'missing version',
+      mentora_staging_upload_limit:'recorded', mentora_staging_column_grants:'missing',
+    });
+    await history.exec(`
+      UPDATE supabase_migrations.schema_migrations SET name='mentora_staging_column_grants' WHERE version='02';
+      UPDATE supabase_migrations.schema_migrations SET version='05' WHERE version='';
+      BEGIN READ ONLY;
+    `);
+    assert.deepEqual(Object.values(await statuses()),Array(4).fill('recorded'));
+    await history.exec('COMMIT');
+  } finally { await history.close(); }
+});

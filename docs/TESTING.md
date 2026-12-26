@@ -25,9 +25,9 @@ The GitHub workflow needs the repository Actions variable MENTORA_STAGING_PUBLIS
 |---|---:|---:|---:|
 | Student | 83 | 77 | 86 |
 | Manager | 19 | 15 | 27 |
-| Database | 9 | 0 | 10 |
-| Total | 111 | 92 | 123 |
+| Database | 9 | 0 | 11 |
+| Total | 111 | 92 | 124 |
 
 The baseline lacked scripts/staging.test.mjs and the scripts package. The six Student and four Manager test differences cannot be mapped to lost cases without the original files. The new suites cover request timing, active role lookup, suspension responses, specialist module grants, multipart limits, rejected quota calls, simulated uploads, actual index behavior, database restore and catalogue reporting. The same guard tests run in both portals. Counts do not imply historical coverage parity.
 
-Lint, type checks and local tests passed. Manager production build and login rendering passed. Student compiled but page data collection failed on missing environment settings. Live checks are listed in STAGING.md.
+Lint, type checks and local tests passed. Both local production builds and sign-in pages passed with Project B settings. Signed-out redirects were confirmed. Migration history checks used synthetic data only. Live checks are listed in STAGING.md.
