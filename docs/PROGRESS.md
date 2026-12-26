@@ -71,3 +71,7 @@ The owner returned four SQL present results with exact names and versions, one s
 ## M1 closeout
 
 The owner confirmed one Netlify screenshot per portal. Both deploy only main, enable PR previews and show no build hooks. The repository webhook list was empty. Netlify and Codex were the two listed GitHub Apps. The 17e5753 backup was independently cloned and verified. On the initial CI run both portals exited at the build settings guard. Commit 2d00ea6 separated compilation from live staging verification. All three jobs passed in run 51963708290 with offline portal builds. Project B builds, 158 local tests, nine smoke checks and isolated replay passed in Cloud. Both temporary accounts remained disabled. See the final report for outstanding operational actions.
+
+## M1 credential cleanup and staging CI verification
+
+The owner reported revoking the temporary Project B key. The Cloud draft, active configuration and runtime no longer contain its admin variable. The running environment matches the latest published version. The owner also added the GitHub Actions publishable variable. Direct variable inspection remains restricted. For this commit, check that both portal jobs pass **Verify Project B settings and build** and skip **Compile without staging access**. A green offline build alone is insufficient.
