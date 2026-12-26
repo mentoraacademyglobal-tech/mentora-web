@@ -6,7 +6,7 @@ Run inventory.sql, staging.sql and specialists.sql in supabase/checks against Pr
 
 The generated inventory identifies 48 literal relation candidates and 25 RPC names. Dynamic names and columns require separate review. The app expects mm_take_upload_slot() to return a boolean. Any other response blocks uploads pending reconciliation.
 
-The historical report gives 70 public tables, one view, 112 indexes after changes, 325 constraints, 45 baseline routines, five baseline triggers, 313 public policies, seven storage object policies and one private bucket. None has been reconfirmed. Verify bucket limit 10485760 and allowed types PDF, JPEG, PNG, WebP and ZIP.
+The historical report gives 70 public tables, one view, 112 indexes after changes, 325 constraints, 45 baseline routines, five baseline triggers, 313 public policies, seven storage object policies and one private bucket. The view, total index count, constraints, routine count, trigger count and total private bucket count still require catalogue evidence.
 
 ## Project B migration history
 
@@ -21,4 +21,19 @@ The owner supplied four recorded rows from the Project B SQL Editor. Each expect
 
 History confirms registration only. Compare the current definitions and obtain reviewed migration statements before rehearsing a clean install. Do not replay these four migrations on Project B.
 
-For a compact first comparison, run supabase/checks/project-b-summary.sql in Project B. Its single metadata row includes five RPC signatures and authenticated grants, the media configuration, policy counts and the recording index. The query passed a synthetic PGlite rehearsal. Live results remain pending.
+## Owner-supplied Project B catalogue results
+
+The project-b-summary.sql result matches the expected 70 public tables, 313 public policies and seven object policies. The private mentora-manager-media bucket allows 10,485,760 bytes and exactly PDF, JPEG, PNG, WebP and ZIP. Manager accepts that maximum. Student payment proofs exclude ZIP and cap files at 5 MiB. The unique index on (student_id, resource_id) has the recording_completed action and recording resource predicate from the surviving migration.
+
+| Function and named inputs | Result | Authenticated EXECUTE | App usage |
+|---|---|---|---|
+| mm_begin_exam(p_exam uuid) | jsonb | Yes | Start or resume |
+| mm_finish_exam(p_attempt uuid, p_answers jsonb) | jsonb | Yes | Submit |
+| mm_portal_access() | jsonb | Yes | Student access checks |
+| mm_take_upload_slot() | boolean | Yes | Both upload guards |
+| save_recording_progress(p_recording uuid, p_seconds integer) | void | No | Unused legacy overload |
+| save_recording_progress(p_recording uuid, p_seconds integer, p_completed boolean) | void | Yes | Playback and completion |
+
+Student always sends p_completed, including false. Leave the legacy grant unchanged. No SQL changes were applied. Function result types do not establish JSON field shapes or successful grading. Counts do not establish policy behavior. Anonymous grants, role-specific row visibility, expiry and cross-worker limits require separate evidence.
+
+The last result of inventory.sql summarizes all literal references. Review missing_relations, missing_functions and no_authenticated_overload. Empty arrays indicate name coverage only. For signatures and overloads inspect the preceding detailed results separately.

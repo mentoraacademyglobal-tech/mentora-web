@@ -65,7 +65,18 @@ test('synthetic snapshot restores rows and index enforcement in a fresh database
 });
 test('inventory reports present and missing relations and RPC signatures', async () => {
   await db.exec('CREATE ROLE authenticated; CREATE FUNCTION mm_take_upload_slot() RETURNS boolean LANGUAGE sql AS $$ SELECT true $$');
-  const [tables,rpcs] = await db.exec(await sql('checks/inventory.sql'));
+  const inventory = await sql('checks/inventory.sql');
+  const [tables,rpcs,summary] = await db.exec(inventory);
+  const [row] = summary.rows;
+  assert.equal(row.expected_relations, tables.rows.length);
+  assert.equal(row.expected_routines, new Set(rpcs.rows.map(r => r.name)).size);
+  assert.ok(row.missing_relations.includes('memberships'));
+  assert.ok(row.missing_functions.includes('mm_finish_exam'));
+  assert.deepEqual(row.no_authenticated_overload, []);
+  await db.exec('BEGIN; REVOKE EXECUTE ON FUNCTION mm_take_upload_slot() FROM PUBLIC');
+  try {
+    assert.deepEqual((await db.exec(inventory))[2].rows[0].no_authenticated_overload, ['mm_take_upload_slot']);
+  } finally { await db.exec('ROLLBACK'); }
   assert.equal(tables.rows.find(t => t.name === 'mm_student_activity').present,true);
   assert.equal(tables.rows.find(t => t.name === 'memberships').present,false);
   assert.equal(rpcs.rows.find(t => t.name === 'mm_take_upload_slot').result,'boolean');

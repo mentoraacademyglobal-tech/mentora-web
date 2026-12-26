@@ -23,10 +23,10 @@ The GitHub workflow needs the repository Actions variable MENTORA_STAGING_PUBLIS
 
 | Suite | Historical report | Current baseline | Recovery branch |
 |---|---:|---:|---:|
-| Student | 83 | 77 | 86 |
+| Student | 83 | 77 | 96 |
 | Manager | 19 | 15 | 27 |
 | Database | 9 | 0 | 11 |
-| Total | 111 | 92 | 124 |
+| Total | 111 | 92 | 134 |
 
 The baseline lacked scripts/staging.test.mjs and the scripts package. The six Student and four Manager test differences cannot be mapped to lost cases without the original files. The new suites cover request timing, active role lookup, suspension responses, specialist module grants, multipart limits, rejected quota calls, simulated uploads, actual index behavior, database restore and catalogue reporting. The same guard tests run in both portals. Counts do not imply historical coverage parity.
 
@@ -40,4 +40,6 @@ Build both apps with the Project B public settings and demo mode disabled. Start
 node --use-env-proxy --test scripts/project-b-smoke.mjs
 ```
 
-These nine additional checks passed separately from the 124 local tests. Three use live Project B APIs and six use local portals without a session. The Storage check covers anonymous listing only. Neither signed download expiry nor migration history can be established by this suite.
+These nine additional checks passed separately from the 134 local tests. Three use live Project B APIs and six use local portals without a session. The Storage check covers anonymous listing only. Neither signed download expiry nor migration history can be established by this suite.
+
+The Student route tests simulate Supabase responses for start/resume, grading retries, recording progress and private download signing. They confirm that the runner gets an error on incomplete grades, that zero is accepted, and that the app requests a fresh 60-second link. Verify live JSON fields, signing and expiry separately.

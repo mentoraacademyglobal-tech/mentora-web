@@ -28,3 +28,24 @@ print("""SELECT name, pg_get_function_identity_arguments(p.oid) AS arguments,
        has_function_privilege('authenticated', p.oid, 'EXECUTE') AS authenticated_execute
 FROM expected LEFT JOIN pg_proc p ON p.proname = name AND p.pronamespace = 'public'::regnamespace
 ORDER BY name;""")
+
+# The SQL editor shows the last result. Summarize all expected names in one row.
+print("WITH relations(name) AS (VALUES " + ", ".join("('%s')" % t for t in sorted(tables)) + "),")
+print("routines(name) AS (VALUES " + ", ".join("('%s')" % f for f in sorted(functions)) + ")")
+print("""SELECT
+  (SELECT count(*) FROM relations) AS expected_relations,
+  ARRAY(SELECT name FROM relations WHERE to_regclass('public.' || name) IS NULL
+        ORDER BY name) AS missing_relations,
+  (SELECT count(*) FROM routines) AS expected_routines,
+  ARRAY(SELECT name FROM routines r WHERE NOT EXISTS (
+    SELECT 1 FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
+      AND p.proname = r.name AND p.prokind = 'f'
+  ) ORDER BY name) AS missing_functions,
+  ARRAY(SELECT name FROM routines r WHERE EXISTS (
+    SELECT 1 FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
+      AND p.proname = r.name AND p.prokind = 'f'
+  ) AND NOT EXISTS (
+    SELECT 1 FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
+      AND p.proname = r.name AND p.prokind = 'f'
+      AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
+  ) ORDER BY name) AS no_authenticated_overload;""")
