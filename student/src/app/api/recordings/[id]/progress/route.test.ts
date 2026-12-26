@@ -73,3 +73,23 @@ it("reports activity read failures without dropping progress", async () => {
     expect.objectContaining({ p_seconds: 93 }),
   );
 });
+
+it("uses the granted three-argument overload even for incomplete playback", async () => {
+  const query = {select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(),
+    limit: vi.fn().mockReturnThis(), maybeSingle: async () => ({data:null})};
+  db.from.mockReturnValue(query);
+  db.rpc.mockResolvedValue({data:null,error:null});
+  expect((await send(false)).status).toBe(204);
+  expect(db.rpc).toHaveBeenLastCalledWith("save_recording_progress", {
+    p_recording:id, p_seconds:93, p_completed:false,
+  });
+});
+
+it("rejects seconds outside the PostgreSQL integer range before saving", async () => {
+  db.rpc.mockClear();
+  const request = new Request("https://example.org", {
+    method:"POST", body:JSON.stringify({seconds:2147483648}),
+  });
+  expect((await POST(request,{params:Promise.resolve({id})})).status).toBe(400);
+  expect(db.rpc).not.toHaveBeenCalled();
+});

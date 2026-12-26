@@ -12,7 +12,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const seconds = typeof body?.seconds === "number" && Number.isFinite(body.seconds) ? Math.floor(body.seconds) : null;
   const completed = body?.completed === true;
 
-  if (seconds === null || seconds < 0) return new NextResponse(null, { status: 400 });
+  if (seconds === null || seconds < 0 || seconds > 2147483647) return new NextResponse(null, { status: 400 });
 
   const supabase = await createClient();
   const {
