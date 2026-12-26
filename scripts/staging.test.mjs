@@ -1,0 +1,74 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { PGlite } from '@electric-sql/pglite';
+
+const sql = file => readFile(new URL('../supabase/' + file, import.meta.url), 'utf8');
+const migration = await sql('migrations/202612250001_recording_completion.sql');
+const db = new PGlite();
+const fixture = `CREATE TABLE mm_student_activity (
+  student_id text NOT NULL, resource_id text NOT NULL,
+  resource_type text NOT NULL, action text NOT NULL
+)`;
+const insert = (db, student, resource, type = 'recording', action = 'recording_completed') =>
+  db.query('INSERT INTO mm_student_activity VALUES ($1,$2,$3,$4)', [student,resource,type,action]);
+before(async () => {
+  await db.exec(fixture);
+  await db.exec(migration);
+});
+after(() => db.close());
+
+test('migration is repeatable', async () => {
+  await db.exec(migration);
+  const r = await db.query("SELECT indexname FROM pg_indexes WHERE tablename='mm_student_activity'");
+  assert.deepEqual(r.rows, [{indexname:'mm_student_activity_recording_completed_once'}]);
+});
+test('simultaneous completion requests yield a single row', async () => {
+  const results = await Promise.allSettled([insert(db,'s','r'),insert(db,'s','r')]);
+  assert.equal(results.filter(r => r.status === 'fulfilled').length, 1);
+  assert.equal(results.find(r => r.status === 'rejected').reason.code, '23505');
+});
+test('different students can finish the same recording', async () => {
+  await insert(db,'a','shared');
+  await insert(db,'b','shared');
+});
+test('a student can complete multiple recordings', async () => {
+  await insert(db,'c','one');
+  await insert(db,'c','two');
+});
+test('playback events can continue after completion', async () => {
+  await insert(db,'d','lesson');
+  for (let i=0;i<2;i++) await insert(db,'d','lesson','recording','play');
+});
+test('index does not constrain unrelated resources', async () => {
+  for (let i=0;i<2;i++) await insert(db,'e','other','lesson');
+});
+test('pre-existing duplicates stop migration without losing audit rows', async () => {
+  await db.exec('BEGIN; DROP INDEX mm_student_activity_recording_completed_once');
+  try {
+    await insert(db,'f','old');
+    await insert(db,'f','old');
+    await db.exec('SAVEPOINT rehearsal');
+    await assert.rejects(db.exec(migration), {code:'23505'});
+    await db.exec('ROLLBACK TO rehearsal');
+    assert.equal((await db.query("SELECT * FROM mm_student_activity WHERE student_id='f'")).rows.length,2);
+  } finally { await db.exec('ROLLBACK'); }
+});
+test('synthetic snapshot restores rows and index enforcement in a fresh database', async () => {
+  await insert(db,'restore','sample');
+  const copy = new PGlite({loadDataDir: await db.dumpDataDir()});
+  try {
+    const select = 'SELECT * FROM mm_student_activity ORDER BY 1,2,3,4';
+    assert.deepEqual((await copy.query(select)).rows,(await db.query(select)).rows);
+    await assert.rejects(insert(copy,'restore','sample'), {code:'23505'});
+  } finally { await copy.close(); }
+});
+test('inventory reports present and missing relations and RPC signatures', async () => {
+  await db.exec('CREATE ROLE authenticated; CREATE FUNCTION mm_take_upload_slot() RETURNS boolean LANGUAGE sql AS $$ SELECT true $$');
+  const [tables,rpcs] = await db.exec(await sql('checks/inventory.sql'));
+  assert.equal(tables.rows.find(t => t.name === 'mm_student_activity').present,true);
+  assert.equal(tables.rows.find(t => t.name === 'memberships').present,false);
+  assert.equal(rpcs.rows.find(t => t.name === 'mm_take_upload_slot').result,'boolean');
+  assert.equal(rpcs.rows.find(t => t.name === 'mm_finish_exam').result,null);
+  await db.exec(await sql('checks/specialists.sql'));
+});
