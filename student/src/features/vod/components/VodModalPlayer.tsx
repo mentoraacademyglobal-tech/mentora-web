@@ -1,4 +1,5 @@
 "use client";
+import {studentFetch} from '@/lib/studentFetch';
 
 import { useEffect, useRef, useState } from "react";
 
@@ -40,7 +41,7 @@ export default function VodModalPlayer({ videoId, videoTitle, studentName, onClo
       setLoading(true);
       setError("");
       try {
-        const res = await fetch(`/api/student/videos/${videoId}/playback`);
+        const res = await studentFetch(`/api/student/videos/${videoId}/playback`);
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || "Unable to load video playback");
         setPlaybackData(json);

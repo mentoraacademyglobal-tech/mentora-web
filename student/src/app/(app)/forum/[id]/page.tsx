@@ -19,6 +19,7 @@ export default async function ThreadDetailPage({ params }: { params: Promise<{ i
   const { data: member } = await supabase
     .from("memberships")
     .select("organisation_id, role")
+    .eq("role", "student").eq("status", "active")
     .eq("user_id", user.id)
     .limit(1)
     .maybeSingle();

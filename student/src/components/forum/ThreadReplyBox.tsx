@@ -1,4 +1,5 @@
 "use client";
+import {studentFetch} from '@/lib/studentFetch';
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -18,7 +19,7 @@ export default function ThreadReplyBox({ threadId }: { threadId: string }) {
     setSuccess(false);
 
     try {
-      const res = await fetch(`/api/student/forum/${threadId}/reply`, {
+      const res = await studentFetch(`/api/student/forum/${threadId}/reply`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content: content.trim() }),

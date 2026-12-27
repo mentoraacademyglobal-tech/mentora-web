@@ -1,4 +1,5 @@
 "use client";
+import {studentFetch} from '@/lib/studentFetch';
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -54,7 +55,7 @@ export default function ExamRunner({
     setBusy(true);
     setError("");
     try {
-      const response = await fetch(`/api/student/exams/${examId}/begin`, {
+      const response = await studentFetch(`/api/student/exams/${examId}/begin`, {
         method: "POST",
         cache: "no-store",
       });
@@ -80,7 +81,7 @@ export default function ExamRunner({
       setBusy(true);
       setError("");
       try {
-        const response = await fetch("/api/student/exams/submit", {
+        const response = await studentFetch("/api/student/exams/submit", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ attempt_id: session.attempt_id, answers }),

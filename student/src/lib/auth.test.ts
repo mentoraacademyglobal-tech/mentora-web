@@ -4,7 +4,7 @@ import { getUserRoles, requireUser } from './auth';
 const db = vi.hoisted(() => ({
   auth: { getUser: vi.fn() }, rpc: vi.fn(), from: vi.fn(),
 }));
-vi.mock('./supabase/server', () => ({ createClient: async () => db }));
+vi.mock('./supabase/server', () => ({ studentSession: async()=>({selected:{id:"school"}}),createClient: async () => db }));
 vi.mock('next/navigation', () => ({ redirect: (path: string) => { throw new Error(path); } }));
 
 it('rechecks session and account access on suspension and restoration', async () => {
@@ -16,7 +16,8 @@ it('rechecks session and account access on suspension and restoration', async ()
   const { supabase, user } = await requireUser();
   const eq = vi.fn().mockReturnThis();
   db.from.mockReturnValue({ select: vi.fn().mockReturnThis(), eq, data: [{ role: 'student' }] });
-  expect(await getUserRoles(supabase, user)).toEqual(['student']);
+  expect(await getUserRoles(supabase, user,"school")).toEqual(['student']);
+  expect(eq).toHaveBeenCalledWith('organisation_id','school');
   expect(eq).toHaveBeenCalledWith('status', 'active');
   expect(eq).toHaveBeenCalledWith('user_id', 'learner');
   await expect(requireUser()).rejects.toThrow('/account-access');

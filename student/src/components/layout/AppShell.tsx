@@ -1,3 +1,4 @@
+import type {Academy} from '@/lib/academy';
 import Link from "next/link";
 import PortalNav from "./PortalNav";
 import TopBar from "./TopBar";
@@ -8,12 +9,12 @@ import MentoraLogo from "./MentoraLogo";
 import SubmitButton from "@/components/ui/SubmitButton";
 import { signOut } from "@/features/identity/client";
 
-type Props = { portal: "student"; name: string; roleLabel: string; dateLabel: string; children: React.ReactNode };
+type Props = { academy?:Academy; canSwitch?:boolean; portal: "student"; name: string; roleLabel: string; dateLabel: string; children: React.ReactNode };
 
 /** Manager-aligned app shell, deliberately student-only. No portal switcher or staff navigation. */
-export default function AppShell({ name, roleLabel, children }: Props) {
+export default function AppShell({ academy,canSwitch,name, roleLabel, children }: Props) {
   return (
-    <div className="student-shell-outer min-h-screen p-0 lg:p-4">
+    <div data-student-academy={academy?.id} className="student-shell-outer min-h-screen p-0 lg:p-4">
       <a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-mint focus:px-4 focus:py-2 focus:text-deep">Skip to content</a>
       <div className="student-shell mx-auto flex min-h-screen w-full max-w-[1720px] overflow-hidden bg-page lg:h-[calc(100vh-2rem)] lg:min-h-0 lg:rounded-[24px] lg:shadow-2xl">
         <div className="student-brand-rail hidden w-[58px] shrink-0 flex-col items-center bg-mint py-5 lg:flex">
@@ -33,7 +34,12 @@ export default function AppShell({ name, roleLabel, children }: Props) {
           <MobileNavDrawer portal="student" name={name} roleLabel={roleLabel} />
           <TopBar name={name} roleLabel={roleLabel} dateLabel="" />
           <main id="content" className="student-content min-h-0 flex-1 overflow-y-auto px-4 pb-12 pt-7 sm:px-7 lg:px-8 lg:pt-8 xl:px-10">
-            <div className="mx-auto w-full max-w-[1350px]">{children}</div>
+            <div className="mx-auto w-full max-w-[1350px]">
+              {academy&&<div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-4 py-3 text-sm text-deep shadow-sm">
+                <strong className="truncate">{academy.name} · {academy.slug}</strong>
+                {canSwitch&&<Link prefetch={false} className="font-semibold underline" href="/choose-academy">Switch academy</Link>}
+              </div>}
+              {children}</div>
           </main>
         </div>
       </div>

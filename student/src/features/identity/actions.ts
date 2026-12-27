@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createIdentityClient as createClient } from "@/lib/supabase/server";
 import { safeNext, withParam } from "@/lib/redirect";
 import { siteUrl } from "@/lib/site";
 import { redeemInvite, redeemPendingInvite } from "./invites";

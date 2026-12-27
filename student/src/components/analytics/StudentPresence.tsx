@@ -1,4 +1,5 @@
 'use client';
+import {studentFetch} from '@/lib/studentFetch';
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 export default function StudentPresence(){
@@ -6,7 +7,7 @@ export default function StudentPresence(){
   useEffect(()=>{
     const send=()=>{
       if(document.visibilityState!=='visible')return;
-      void fetch('/api/student/presence',{method:'POST',headers:{'Content-Type':'application/json'},
+      void studentFetch('/api/student/presence',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({path:pathname}),keepalive:true,cache:'no-store'}).catch(()=>{});
     };
     send();const timer=window.setInterval(send,60_000);

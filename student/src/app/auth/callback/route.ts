@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
-import { createClient } from "@/lib/supabase/server";
+import { createIdentityClient as createClient } from "@/lib/supabase/server";
 import { redeemPendingInvite } from "@/features/identity";
 import { safeNext, withParam } from "@/lib/redirect";
 import { env } from "@/lib/env";

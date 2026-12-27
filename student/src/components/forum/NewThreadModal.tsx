@@ -1,4 +1,5 @@
 "use client";
+import {studentFetch} from '@/lib/studentFetch';
 
 import AccessibleDialog from "@/components/ui/AccessibleDialog";
 import { useState } from "react";
@@ -23,7 +24,7 @@ export default function NewThreadModal({ classes }: { classes: ClassOption[] }) 
     setError("");
 
     try {
-      const res = await fetch("/api/student/forum/threads", {
+      const res = await studentFetch("/api/student/forum/threads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

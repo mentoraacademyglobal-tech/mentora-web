@@ -17,6 +17,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const { data: member } = await supabase
     .from("memberships")
     .select("organisation_id, role")
+    .eq("role", "student").eq("status", "active")
     .eq("user_id", user.id)
     .limit(1)
     .maybeSingle();

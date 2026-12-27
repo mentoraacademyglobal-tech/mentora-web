@@ -1,4 +1,5 @@
 "use client";
+import {studentFetch} from '@/lib/studentFetch';
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import ChapterBar from "./ChapterBar";
@@ -164,7 +165,7 @@ export default function RecordingPlayer({ recordingId, title, chapters, duration
     const key = `${recordingId}:${seconds}:${completed}`;
     if (lastPayload.current === key) return;
     lastPayload.current = key;
-    fetch(`/api/recordings/${recordingId}/progress`, {
+    studentFetch(`/api/recordings/${recordingId}/progress`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ seconds, completed }),
@@ -207,7 +208,7 @@ export default function RecordingPlayer({ recordingId, title, chapters, duration
 
     (async () => {
       try {
-        const res = await fetch(`/api/recordings/${recordingId}/playback`, {
+        const res = await studentFetch(`/api/recordings/${recordingId}/playback`, {
           signal: controller.signal,
           cache: "no-store",
         });

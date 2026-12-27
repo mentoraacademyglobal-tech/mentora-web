@@ -1,4 +1,5 @@
 'use client';
+import {studentFetch} from '@/lib/studentFetch';
 import {optimizeUpload} from '@/lib/optimizeUpload';
 
 import AccessibleDialog from '@/components/ui/AccessibleDialog';
@@ -41,7 +42,7 @@ export default function OrderButton({
     setError('');
     setQuote(null);
     try {
-      const response = await fetch('/api/student/purchases/quote', {
+      const response = await studentFetch('/api/student/purchases/quote', {
         method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({item:productId,code}),
       });
       const data = await response.json();
@@ -67,7 +68,7 @@ export default function OrderButton({
 
   useEffect(() => {
     if (open) {
-      void fetch('/api/student/settings')
+      void studentFetch('/api/student/settings')
         .then(async r => { const data = await r.json(); if (!r.ok) throw new Error(data.error || 'Bank details unavailable.'); return data; })
         .then(d => {setBankInfo(d); setBankError('');})
         .catch(e => {setBankInfo(null); setBankError(e instanceof Error ? e.message : 'Bank details unavailable.');});
@@ -90,7 +91,7 @@ export default function OrderButton({
         else {
         const fd = new FormData();
         fd.set('file', originalSlip ? slipFile : await optimizeUpload(slipFile, true));
-        const slipRes = await fetch('/api/student/purchases/proof', {
+        const slipRes = await studentFetch('/api/student/purchases/proof', {
           method: 'POST',
           body: fd,
         });
@@ -139,7 +140,7 @@ export default function OrderButton({
       const signature = JSON.stringify(body);
       if (orderRequest.current?.signature !== signature) orderRequest.current = {signature, id: crypto.randomUUID()};
       body.request_id = orderRequest.current.id;
-      const res = await fetch('/api/student/purchases', {
+      const res = await studentFetch('/api/student/purchases', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify(body),
