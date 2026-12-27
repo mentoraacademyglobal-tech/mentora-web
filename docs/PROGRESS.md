@@ -1,5 +1,9 @@
 # M2 in progress
 
+## Auth admin readiness
+
+Added a read-only Project B admin preflight that works with proxy-backed secrets. Six offline runner tests, 14 signed-out checks and the isolated replay passed. Cloud reported no saved admin binding in the mentora-web draft and no admin credential in the running instance. The preflight stopped before any hosted fixture setup. The next step is to supply the Project B-only binding, publish and run the [live checks](M2-AUDIT.md#opt-in-authenticated-run).
+
 ## Project B wallet and academy verification
 
 The supplied hosted SQL results match both checks. The private replay reproduced the two wallet keys, direct write restrictions, academy isolation and suspension behavior for five specialist role samples. All 14 signed-out smoke checks passed. Chromium confirmed that both academy choosers redirect signed-out sessions to login.

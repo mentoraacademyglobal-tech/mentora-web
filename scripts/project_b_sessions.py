@@ -10,6 +10,7 @@ import secrets
 import signal
 import sys
 import time
+import urllib.error
 import urllib.request
 import uuid
 from contextlib import ExitStack, contextmanager
@@ -229,14 +230,24 @@ def main():
           os.getenv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY','').startswith('sb_publishable_')
           and os.getenv('NEXT_PUBLIC_MENTORA_DEMO') != '1', 'Project B public settings required')
     secret = os.environ.pop('MENTORA_PROJECT_B_ADMIN_KEY','')
-    check(secret.startswith('sb_secret_'), 'Temporary Project B secret unavailable')
+    # A Cloud proxy can replace an opaque placeholder only at the Project B
+    # destination. Verify admin authority with Auth, not a local key prefix.
+    check(bool(secret.strip()), 'Temporary Project B secret unavailable')
     for name in ['DEBUG','PWDEBUG','GH_TOKEN','GITHUB_TOKEN']:
         os.environ.pop(name,None)
     call = admin_api(secret)
-    check(sys.argv[1:]==['--run'], 'Use --run for synthetic Project B testing')
-    # Verify key acceptance without reading unrelated rows.
-    check(call('GET','/rest/v1/organisations?select=id&slug=eq.preflight-'+secrets.token_hex(12))==[],
-          'Unexpected preflight response')
+    check(sys.argv[1:] in (['--check'], ['--run']), 'Use --check or --run')
+    marker='preflight-'+secrets.token_hex(12)
+    try:
+        auth=call('GET','/auth/v1/admin/users?page=1&per_page=1&filter='+marker)
+        check(isinstance(auth,dict) and isinstance(auth.get('users'),list), 'Unexpected Auth response')
+        check(call('GET','/rest/v1/organisations?select=id&slug=eq.'+marker)==[],
+              'Unexpected database response')
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError('Project B preflight rejected with HTTP '+str(exc.code)) from None
+    print('Project B Auth admin and database preflight passed.',flush=True)
+    if sys.argv[1:]==['--check']:
+        return
     from playwright.sync_api import sync_playwright
     with ExitStack() as stack:
         bases={kind:stack.enter_context(local_portal(kind)) for kind in PORTS}

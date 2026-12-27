@@ -22,6 +22,7 @@ The cloud accepted the Project B publishable key. Fourteen signed-out checks and
 
 - Run `python3 -B scripts/test_project_b_sessions.py` for offline safety checks. These use an in-memory admin double.
 - For the live run, build both apps with Project B public settings only, with demo mode disabled. The runner needs Node, Python Playwright and Chromium at /usr/bin/chromium. Provide a fresh temporary Project B secret through Cloud secrets as `MENTORA_PROJECT_B_ADMIN_KEY`. Never set a public variable for it.
+- Bind the temporary key to the Project B hostname only. Save and publish the Cloud environment. Run `python3 -B scripts/project_b_sessions.py --check` for a read-only Auth admin and REST preflight. Proxy-backed credentials can be opaque to the process. A saved requirement alone does not supply a key.
 - Run `python3 -B scripts/project_b_sessions.py --run` in the repository root. This creates two synthetic academies and two new synthetic identities. It checks real sign-in, academy selection, separate wallet histories, stale tabs, five specialist role changes, suspension, restoration and logout. It does not modify M1 identities or send invitations.
 - The runner rotates passwords, bans its users, suspends their memberships and verifies cleanup, including on ordinary failure. No rows are deleted. A hard process termination can interrupt cleanup. Use the printed synthetic run tag to locate the two test identities and independently confirm bans and suspensions before revoking the temporary key. Remove the Cloud secret afterward.
 

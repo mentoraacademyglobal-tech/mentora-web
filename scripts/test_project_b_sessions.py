@@ -1,7 +1,7 @@
 """Offline lifecycle checks. No network, real tokens, or persistent fixtures."""
 import unittest
 import uuid
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import project_b_sessions as sessions
 
 
@@ -55,6 +55,30 @@ class SafetyTests(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     sessions.main()
             connect.assert_not_called()
+
+    @patch.dict(sessions.os.environ, {'NEXT_PUBLIC_SUPABASE_URL': sessions.PROJECT,
+        'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY':'sb_publishable_fixture',
+        'MENTORA_PROJECT_B_ADMIN_KEY':'opaque-proxy-binding'}, clear=True)
+    @patch.object(sessions.sys, 'argv', ['test', '--check'])
+    def test_proxy_binding_checked_with_read_only_calls(self):
+        call=Mock(side_effect=[{'users':[]},[]])
+        with patch.object(sessions,'admin_api',return_value=call), patch('builtins.print'):
+            sessions.main()
+        self.assertEqual([c.args[0] for c in call.call_args_list],['GET','GET'])
+        self.assertTrue(call.call_args_list[0].args[1].startswith('/auth/v1/admin/users?'))
+        self.assertNotIn('MENTORA_PROJECT_B_ADMIN_KEY',sessions.os.environ)
+
+    @patch.dict(sessions.os.environ, {'NEXT_PUBLIC_SUPABASE_URL': sessions.PROJECT,
+        'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY':'sb_publishable_fixture',
+        'MENTORA_PROJECT_B_ADMIN_KEY':'unusable-binding'}, clear=True)
+    @patch.object(sessions.sys, 'argv', ['test', '--run'])
+    def test_auth_rejection_stops_before_setup(self):
+        call=Mock(side_effect=sessions.urllib.error.HTTPError('',403,'denied',{},None))
+        with patch.object(sessions,'admin_api',return_value=call), patch.object(sessions,'Fixtures') as fixtures:
+            with self.assertRaisesRegex(RuntimeError,'HTTP 403'):
+                sessions.main()
+            fixtures.assert_not_called()
+        self.assertEqual(call.call_count,1)
 
     @patch('project_b_sessions.time.sleep')
     def test_cleanup_retries_and_rotates_both_passwords(self, _sleep):
