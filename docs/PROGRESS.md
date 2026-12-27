@@ -1,8 +1,12 @@
+# M2 in progress
+
+The [M2 audit](M2-AUDIT.md) records the first changes on `feature/lms-m2-user-management` from M1 commit `67f2c81`. The Manager login, page guards, directories and invitation changes passed 63 Manager tests and nine signed-out smoke checks. The isolated Project B restore passed the new staff invitation checks. Next, protect existing memberships during role assignment and verify access across academies and live synthetic sessions. No hosted changes or production deployment.
+
 # M1 recovery handover
 
 Branch feature/lms-m1-recovery starts at 4ffa11cd00b99e037c54fea9f9406c8bc8873420. Use git rev-parse HEAD for the backup commit and git diff --name-status 4ffa11c HEAD for its file manifest.
 
-## Current status
+## M1 status
 
 See [M1 completion and outstanding work](M1-COMPLETION.md) and the [audit](AUDIT.md). The earlier entries below are chronological. Their pending items are superseded by later evidence.
 
