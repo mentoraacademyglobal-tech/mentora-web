@@ -1,3 +1,4 @@
+import { PATCH } from './[id]/route';
 import { NextRequest } from 'next/server';
 import { expect, it, vi } from 'vitest';
 import { GET, POST } from './route';
@@ -69,5 +70,24 @@ it('requires an explicit staff role and uses the signed-in academy',async()=>{
   for(const role of ['','parent','student'])expect((await invite(role)).status).toBe(400);
   expect(db.rpc).not.toHaveBeenCalled();
   expect((await invite('teacher')).status).toBe(201);
-  expect(db.rpc).toHaveBeenCalledWith('mm_invite_staff',expect.objectContaining({p_org:'academy',p_role:'teacher'}));
+  expect(db.rpc).toHaveBeenCalledWith('mm_invite_staff',expect.objectContaining({p_org:'academy',p_role:'teacher',p_preserve_memberships:true}));
 });
+
+it.each([['M2001',409],['M2002',409],['M2003',409],['PGRST202',503],['42501',403]] as const)(
+  'fails closed on %s for both staff write routes',async(code,status)=>{
+    const {db}=setup('super_admin');
+    db.rpc.mockResolvedValue({error:{code,message:'private database detail'}});
+    const id='10000000-0000-4000-8000-000000000001';
+    const edit=await PATCH(new NextRequest('https://example.invalid/',{
+      method:'PATCH',body:JSON.stringify({role:'teacher'})
+    }),{params:Promise.resolve({module:'admins',id})});
+    for(const response of [edit,await invite('teacher')]){
+      expect(response.status).toBe(status);
+      expect((await response.json()).error).not.toContain('private database detail');
+    }
+    expect(db.rpc).toHaveBeenCalledTimes(2);
+    expect(db.rpc).toHaveBeenCalledWith('mm_update_staff_role',{
+      p_user_id:id,p_org:'academy',p_role:'teacher',p_preserve_memberships:true
+    });
+    expect(db.rpc).toHaveBeenCalledWith('mm_invite_staff',expect.objectContaining({p_preserve_memberships:true}));
+  });

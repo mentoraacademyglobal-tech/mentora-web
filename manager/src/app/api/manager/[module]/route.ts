@@ -1,3 +1,4 @@
+import {staffAssignmentError} from '@/lib/staffAssignment';
 import {STAFF_ROLES, MEMBERSHIP_STATUSES} from '@/lib/permissions';
 import {validateReferences} from '@/lib/references';
 import {NextRequest,NextResponse} from 'next/server';
@@ -150,12 +151,13 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{module:
    const name = String(fields.full_name || '').trim();
    if (!email || !email.includes('@')) return NextResponse.json({error: 'Valid email is required'}, {status: 400});
    const {data: inviteResult, error: inviteError} = await ctx.auth.supabase.rpc('mm_invite_staff', {
+     p_preserve_memberships: true,
      p_email: email,
      p_role: role,
      p_name: name,
      p_org: orgId,
    });
-   if (inviteError) return NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: 400});
+   if (inviteError) return staffAssignmentError(inviteError.code);
    return NextResponse.json({success: true, result: inviteResult}, {status: 201});
  }
  if(module==='courses'){

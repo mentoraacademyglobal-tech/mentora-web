@@ -1,3 +1,4 @@
+import {staffAssignmentError} from '@/lib/staffAssignment';
 import {validateReferences} from '@/lib/references';
 import {NextRequest,NextResponse} from 'next/server';
 import {managerContext,parseFields} from '@/lib/api';
@@ -77,11 +78,12 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{mo
       const role = fields.role ? String(fields.role).trim() : undefined;
       if (!role) return NextResponse.json({error: 'Staff role is required'}, {status: 400});
       const {data: roleResult, error: roleError} = await ctx.auth.supabase.rpc('mm_update_staff_role', {
+        p_preserve_memberships: true,
         p_user_id: id,
         p_role: role,
         p_org: ctx.auth.organisationId!,
       });
-      if (roleError) return NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: 400});
+      if (roleError) return staffAssignmentError(roleError.code);
       return NextResponse.json({success: true, result: roleResult});
     }
 

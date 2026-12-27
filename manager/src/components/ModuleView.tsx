@@ -277,7 +277,7 @@ export default function ModuleView({mod,canWrite}:{mod:Module;canWrite:boolean})
           <div className="form-workspace-top">
             <div>
               <h2>{form.creating?`New ${mod.title.replace(/s$/,'').toLowerCase()}`:mod.title.replace(/s$/,'')}</h2>
-              <p className="subhead">{staff?'A verified account can receive access immediately. This may replace existing roles and reactivate membership. Otherwise a pending invitation is saved without sending email.':'Fill in the details and save to update the shared Mentora database.'}</p>
+              <p className="subhead">{staff?'A verified account can receive access immediately. Only the staff role changes. Parent and student access stays intact. Suspended or archived memberships block assignment. Unverified addresses receive a pending invitation without an email.':'Fill in the details and save to update the shared Mentora database.'}</p>
             </div>
             <div style={{display:'flex',gap:9}}>
               <button className="btn btn-outline" onClick={closeForm} disabled={saving}>Cancel</button>
