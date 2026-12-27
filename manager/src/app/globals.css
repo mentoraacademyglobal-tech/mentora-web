@@ -57,3 +57,6 @@ input,select,textarea{max-width:100%}
 /* Keep authentication reachable with a phone keyboard or browser zoom. */
 .login-screen{height:100dvh;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:max(20px,env(safe-area-inset-bottom))}.login-card{margin-block:auto;flex-shrink:0}
 @media(max-height:600px){.login-screen{align-items:start}.login-card{margin-block:0}}
+
+.login-card select#academy{width:100%;min-width:0;padding:12px;border:1px solid var(--border);background:#fafdfe;color:var(--ink);border-radius:10px}
+.profile-pill small{display:block;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

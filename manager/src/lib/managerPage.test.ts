@@ -42,3 +42,8 @@ it('matches navigation visibility to server read rules across the module registr
   }
   expect(moduleBySlug.admins.fields.find(f=>f.key==='role')?.options).toEqual(STAFF_ROLES);
 });
+
+it('redirects unscoped staff to the academy chooser before rendering a module',async()=>{
+  manager.mockResolvedValue({authorized:false,needsAcademy:true});
+  await expect(requireModulePage('admins')).rejects.toThrow('/choose-academy');
+});

@@ -1,4 +1,5 @@
 'use client';
+import {managerFetch} from '@/lib/managerFetch';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Copy, Plus, RefreshCw, UserPlus } from 'lucide-react';
@@ -13,7 +14,7 @@ export default function OnboardingWorkspace() {
  const [error,setError]=useState('');const [message,setMessage]=useState('');
  const [newCode,setNewCode]=useState('');
  const load=useCallback(async()=>{
-  try {const r=await fetch('/api/manager/onboarding',{cache:'no-store'});const j=await r.json();
+  try {const r=await managerFetch('/api/manager/onboarding',{cache:'no-store'});const j=await r.json();
    if(!r.ok)throw new Error(j.error||'Unable to load invitations');setData(j);
   } catch(e){setError(e instanceof Error?e.message:'Unable to load invitations');}finally{setLoading(false);}
  },[]);
@@ -23,7 +24,7 @@ export default function OnboardingWorkspace() {
  const names=useMemo(()=>new Map(data.classes.map(c=>[c.id,c.name])),[data.classes]);
  async function mutate(payload:Record<string,unknown>){
   setBusy(true);setError('');setMessage('');try {
-   const r=await fetch('/api/manager/onboarding',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+   const r=await managerFetch('/api/manager/onboarding',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
    const j=await r.json();if(!r.ok)throw new Error(j.error||'Action failed');
    if(payload.action==='create'){setNewCode(j.invitation.code);setMessage('Invitation created. Share the code privately with the intended person.');}
    else setMessage('Invitation revoked. Previously registered students remain unchanged.');

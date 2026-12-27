@@ -1,4 +1,5 @@
 'use client';
+import {managerFetch} from '@/lib/managerFetch';
 
 import { useEffect, useState } from 'react';
 import {
@@ -51,7 +52,7 @@ export default function SettingsWorkspace() {
     async function fetchSettings() {
       setLoading(true);
       try {
-        const res = await fetch('/api/manager/settings');
+        const res = await managerFetch('/api/manager/settings');
         const json = await res.json();
         if (res.ok && json.settings) {
           setSettings(json.settings);
@@ -72,7 +73,7 @@ export default function SettingsWorkspace() {
     setSaving(true);
     setNotice(null);
     try {
-      const res = await fetch('/api/manager/settings', {
+      const res = await managerFetch('/api/manager/settings', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(settings),

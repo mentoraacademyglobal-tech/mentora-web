@@ -1,4 +1,5 @@
 'use client';
+import {managerFetch} from '@/lib/managerFetch';
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
 import {ArrowUpRight, BookOpen, CalendarDays, UsersRound, Wallet, Video, CheckCircle2, Clock, ShoppingBag, Sparkles, Activity, ChevronRight} from 'lucide-react';
@@ -7,7 +8,7 @@ import {demoMode,money} from '@/lib/demo';
 type Stats={students:number;courses:number;tutors:number;lessons:number;invoices:number;pendingInvoices:number;approvedRevenue:number;recordings:number;products:number;pendingOrders:number;monthlyRevenue:number[];recent:{name:string,category:string,status:string,amount:number}[];upcoming?:{id:string;title:string;starts_at:string;ends_at:string}[]};
 const demoStats:Stats={students:1286,courses:36,tutors:24,lessons:95,invoices:847,pendingInvoices:18,approvedRevenue:231200,recordings:184,products:42,pendingOrders:9,monthlyRevenue:[31,48,43,61,53,72,58,83,79,93,74,100],recent:[{name:'INV-2026-0041',category:'Course invoice',status:'pending',amount:4500},{name:'REC-1042',category:'Recording order',status:'pending',amount:800},{name:'INV-2026-0040',category:'Course invoice',status:'approved',amount:7500},{name:'VOD-0341',category:'VOD ticket',status:'pending',amount:1200}]};
 export default function Dashboard(){const [data,setData]=useState<Stats|null>(demoMode?demoStats:null);const[loading,setLoading]=useState(!demoMode);const[error,setError]=useState('');
- useEffect(()=>{if(demoMode)return;fetch('/api/manager/dashboard').then(async r=>{const j=await r.json();if(!r.ok)throw new Error(j.error||'Unable to fetch dashboard');setData(j);}).catch(e=>setError(e.message)).finally(()=>setLoading(false));},[]);
+ useEffect(()=>{if(demoMode)return;managerFetch('/api/manager/dashboard').then(async r=>{const j=await r.json();if(!r.ok)throw new Error(j.error||'Unable to fetch dashboard');setData(j);}).catch(e=>setError(e.message)).finally(()=>setLoading(false));},[]);
  
  if(error)return <section className="page-content"><h1>Dashboard unavailable</h1><p role="alert">{error}</p><button className="btn btn-outline" onClick={()=>window.location.reload()}>Try again</button></section>;
  if(loading)return <section className="page-content"><p role="status">Loading dashboard...</p></section>;

@@ -1,4 +1,5 @@
 'use client';
+import {managerFetch} from '@/lib/managerFetch';
 
 import AccessibleDialog from './ui/AccessibleDialog';
 import Link from 'next/link';
@@ -208,7 +209,7 @@ export default function StudentWorkspace({id}: {id: string}) {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch(`/api/manager/student-workspace/${encodeURIComponent(id)}`, {cache: 'no-store'});
+      const res = await managerFetch(`/api/manager/student-workspace/${encodeURIComponent(id)}`, {cache: 'no-store'});
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Unable to load student record');
 
@@ -253,7 +254,7 @@ export default function StudentWorkspace({id}: {id: string}) {
     setError('');
     setMessage('');
     try {
-      const res = await fetch(`/api/manager/student-workspace/${encodeURIComponent(id)}`, {
+      const res = await managerFetch(`/api/manager/student-workspace/${encodeURIComponent(id)}`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify(payload),
@@ -284,7 +285,7 @@ export default function StudentWorkspace({id}: {id: string}) {
     setRewardSaving(true);
     setRewardError('');
     try {
-      const res = await fetch(`/api/manager/student-workspace/${encodeURIComponent(id)}`, {
+      const res = await managerFetch(`/api/manager/student-workspace/${encodeURIComponent(id)}`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({

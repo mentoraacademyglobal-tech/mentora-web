@@ -1,4 +1,5 @@
 'use client';
+import {managerFetch} from '@/lib/managerFetch';
 import {datetimeValue} from '@/lib/formValues';
 import {optimizeUpload} from '@/lib/optimizeUpload';
 import {useCallback,useEffect,useState} from 'react';
@@ -16,7 +17,7 @@ export default function ClassWorkspace({id}:{id:string}){
  const [fields,setFields]=useState<Row>({});const [error,setError]=useState('');const [message,setMessage]=useState('');const [loading,setLoading]=useState(true);const [saving,setSaving]=useState(false);
  const [students,setStudents]=useState<{id:string;name:string}[]>([]);
  const load=useCallback(async()=>{try{
-  const res=await fetch(`/api/manager/class-workspace/${id}`,{cache:'no-store'});const json=await res.json();if(!res.ok)throw Error(json.error||'Unable to load class');setData(json);
+  const res=await managerFetch(`/api/manager/class-workspace/${id}`,{cache:'no-store'});const json=await res.json();if(!res.ok)throw Error(json.error||'Unable to load class');setData(json);
  }catch(e){setError(e instanceof Error?e.message:'Unable to load class');}finally{setLoading(false);}},[id]);
  useEffect(()=>{// The loader only updates state after awaiting the network response.
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -28,9 +29,9 @@ export default function ClassWorkspace({id}:{id:string}){
   else if(kind==='edit-course')setFields({name:data?.course.name??'',term:data?.course.term??'',announcement:data?.course.announcement??'',course_type:data?.course.course_type??'',rate_per_lesson:data?.course.rate_per_lesson??0,discount_amount:data?.course.discount_amount??0,status:data?.course.status??'active'});
   else if(kind==='enroll'){setFields({student_id:'',status:'active'});void getStudents();}
  }
- async function getStudents(){try{const r=await fetch('/api/manager/students?page=1&limit=100');const j=await r.json();if(r.ok)setStudents((j.rows??[]).map((x:Row)=>({id:txt(x.user_id||x.id),name:txt(x.full_name||x.name||x.user_id)})));}catch{/* show empty list with guidance */}}
+ async function getStudents(){try{const r=await managerFetch('/api/manager/students?page=1&limit=100');const j=await r.json();if(r.ok)setStudents((j.rows??[]).map((x:Row)=>({id:txt(x.user_id||x.id),name:txt(x.full_name||x.name||x.user_id)})));}catch{/* show empty list with guidance */}}
  function set(key:string,value:unknown){setFields(v=>({...v,[key]:value}));}
- async function send(module:string,payload:Row,recordId?:string){const url=`/api/manager/${module}${recordId?`/${recordId}`:''}`;const res=await fetch(url,{method:recordId?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const j=await res.json();if(!res.ok)throw Error(j.error||'Unable to save changes');return j;}
+ async function send(module:string,payload:Row,recordId?:string){const url=`/api/manager/${module}${recordId?`/${recordId}`:''}`;const res=await managerFetch(url,{method:recordId?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const j=await res.json();if(!res.ok)throw Error(j.error||'Unable to save changes');return j;}
  async function save(e:React.FormEvent){e.preventDefault();if(!form)return;setSaving(true);setError('');try{
   if(form==='lesson'){
    const start=Date.parse(txt(fields.starts_at)),end=Date.parse(txt(fields.ends_at));if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)throw Error('Choose a valid start and end time; end must be after start.');
@@ -51,7 +52,7 @@ export default function ClassWorkspace({id}:{id:string}){
   }
   setForm(null);setEditing(null);setMessage('Saved successfully. Student-facing information will follow the existing publication and access rules.');await load();
  }catch(e){setError(e instanceof Error?e.message:'Save failed');}finally{setSaving(false);}}
- async function upload(file:File){setSaving(true);setError('');try{const fd=new FormData();fd.set('file',await optimizeUpload(file, true));fd.set('category','resource');const r=await fetch('/api/manager/upload',{method:'POST',body:fd});const j=await r.json();if(!r.ok)throw Error(j.error||'File upload failed');set('file_path',j.path);}catch(e){setError(e instanceof Error?e.message:'Upload failed');}finally{setSaving(false);}}
+ async function upload(file:File){setSaving(true);setError('');try{const fd=new FormData();fd.set('file',await optimizeUpload(file, true));fd.set('category','resource');const r=await managerFetch('/api/manager/upload',{method:'POST',body:fd});const j=await r.json();if(!r.ok)throw Error(j.error||'File upload failed');set('file_path',j.path);}catch(e){setError(e instanceof Error?e.message:'Upload failed');}finally{setSaving(false);}}
  async function leave(enrollment:Row){if(!confirm('Remove this student from the active class enrolment? Academic history will be retained.'))return;setError('');try{await send('enrollments',{status:'left'},txt(enrollment.id));setMessage('Enrolment ended.');await load();}catch(e){setError(e instanceof Error?e.message:'Unable to update enrolment');}}
  if(loading&&!data)return <section className="page-content">Loading class workspace…</section>;
  if(!data)return <section className="page-content"><Link href="/courses">← Courses</Link><p role="alert" className="error">{error||'Unable to load class'}</p><button className="btn btn-outline" onClick={()=>void load()}>Retry</button></section>;

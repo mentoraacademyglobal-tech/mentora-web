@@ -1,4 +1,5 @@
 'use client';
+import {managerFetch} from '@/lib/managerFetch';
 import {optimizeUpload} from '@/lib/optimizeUpload';
 import Link from 'next/link';
 import {useReducer,useCallback,useEffect,useRef,useState} from 'react';
@@ -71,13 +72,13 @@ export default function ModuleView({mod,canWrite}:{mod:Module;canWrite:boolean})
       const params=new URLSearchParams({page:String(page),limit:String(limit)});
       if(debouncedSearch)params.set('search',debouncedSearch);
       if(statusFilter!=='all')params.set('status',statusFilter);
-      const r=await fetch(`/api/manager/${mod.slug}?${params}`,{cache:'no-store'});
+      const r=await managerFetch(`/api/manager/${mod.slug}?${params}`,{cache:'no-store'});
       const j=await r.json();
       if(sequence!==loadSequence.current)return;
       // PostgREST may reject an offset beyond the last row after an archive.
       if(!r.ok && j.code==='PGRST103' && page>1){
         params.set('page','1');
-        const first=await fetch(`/api/manager/${mod.slug}?${params}`,{cache:'no-store'});
+        const first=await managerFetch(`/api/manager/${mod.slug}?${params}`,{cache:'no-store'});
         const body=await first.json();
         if(sequence!==loadSequence.current)return;
         if(!first.ok)throw new Error(body.error||'Failed to load');
@@ -118,7 +119,7 @@ export default function ModuleView({mod,canWrite}:{mod:Module;canWrite:boolean})
       const category=uploadCategory(mod.slug);
       if(!category)throw new Error('Uploads are not supported for this module');
       const fd=new FormData();fd.set('file',await optimizeUpload(file, key === 'file_path'));fd.set('category',category);
-      const r=await fetch('/api/manager/upload',{method:'POST',body:fd});
+      const r=await managerFetch('/api/manager/upload',{method:'POST',body:fd});
       const j=await r.json();if(!r.ok)throw new Error(j.error||'Upload failed');
       setField(key,j.path);
     }catch(e){setFormError(e instanceof Error?e.message:'Upload failed');}
@@ -141,7 +142,7 @@ export default function ModuleView({mod,canWrite}:{mod:Module;canWrite:boolean})
       const id=form.row?.id??form.row?.user_id;
       const url=`/api/manager/${mod.slug}${!form.creating&&id?`/${id}`:''}`;
       const method=form.creating?'POST':'PATCH';
-      const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const r=await managerFetch(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       const j=await r.json();
       if(!r.ok)throw new Error(j.error||'Save failed');
       if(staff && form.creating){
@@ -164,7 +165,7 @@ export default function ModuleView({mod,canWrite}:{mod:Module;canWrite:boolean})
     }
     setApproveId(rowId);setError('');
     try{
-      const r=await fetch(`/api/manager/${mod.slug}/${rowId}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:approved?'approved':'rejected',reason})});
+      const r=await managerFetch(`/api/manager/${mod.slug}/${rowId}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:approved?'approved':'rejected',reason})});
       const j=await r.json();if(!r.ok)throw new Error(j.error||'Action failed');
       setNotice(approved?(mod.slug==='tute-orders' && deliveryMethod==='courier'?'Payment approved. The tute is ready for dispatch.':'Transaction approved.'):'Transaction rejected.');refresh();
     }catch(e){setError(e instanceof Error?e.message:'Action failed');}
@@ -177,7 +178,7 @@ export default function ModuleView({mod,canWrite}:{mod:Module;canWrite:boolean})
     if(!confirm('Archive this record? It will be hidden from active lists.'))return;
     setSaving(true);setError('');
     try{
-      const r=await fetch(`/api/manager/${mod.slug}/${id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:'archived'})});
+      const r=await managerFetch(`/api/manager/${mod.slug}/${id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:'archived'})});
       const j=await r.json();if(!r.ok)throw new Error(j.error||'Archive failed');
       setNotice('Record archived.');refresh();
     }catch(e){setError(e instanceof Error?e.message:'Archive failed');}
@@ -470,7 +471,7 @@ export default function ModuleView({mod,canWrite}:{mod:Module;canWrite:boolean})
                                       return;
                                     }
                                     try{
-                                      const res=await fetch('/api/manager/actions',{
+                                      const res=await managerFetch('/api/manager/actions',{
                                         method:'POST',
                                         headers:{'Content-Type':'application/json'},
                                         body:JSON.stringify({
