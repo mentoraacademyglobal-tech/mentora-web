@@ -143,6 +143,28 @@ def local_portal(kind):
             proc.terminate()
 
 
+def verify_revocation(refresh):
+    # Only this run's synthetic login and the public key. Never log the response.
+    check(isinstance(refresh, str) and bool(refresh), 'Missing Manager session')
+    req = urllib.request.Request(PROJECT + '/auth/v1/token?grant_type=refresh_token',
+        method='POST', headers={'apikey':os.environ['NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY'],
+                                'Content-Type':'application/json'},
+        data=json.dumps({'refresh_token':refresh}).encode())
+    try:
+        with urllib.request.build_opener(NoRedirect).open(req,timeout=20):
+            raise RuntimeError('Manager session refreshed after logout')
+    except urllib.error.HTTPError as exc:
+        check(exc.code in (400,403) and json.loads(exc.read(4096)).get('error_code') in
+              ('refresh_token_not_found','session_not_found'), 'Manager revocation unconfirmed')
+
+
+def verify_presence(page, academy, expected):
+    status=page.evaluate("""async academy=>(await fetch('/api/student/presence',{
+        method:'POST',headers:{'Content-Type':'application/json','x-mentora-student-academy':academy},
+        body:JSON.stringify({path:location.pathname})})).status""", academy)
+    check(status==expected, 'Unexpected heartbeat status '+str(status))
+
+
 def login(browser, base, kind, identity, org):
     context = browser.new_context(service_workers='block')
     context.set_default_timeout(30000)
@@ -152,10 +174,18 @@ def login(browser, base, kind, identity, org):
     page.goto(base + '/login')
     page.locator('input[name=email]').fill(identity[1])
     page.locator('input[name=password]').fill(identity[2])
-    page.locator('button[type=submit]').first.click()
+    refresh = None
+    submit = page.locator('button[type=submit]').first
+    if kind == 'manager':
+        with page.expect_response(lambda r: r.url == PROJECT+'/auth/v1/token?grant_type=password'
+                                  and r.request.method=='POST' and r.status==200) as signed_in:
+            submit.click()
+        refresh = signed_in.value.json().get('refresh_token')
+    else:
+        submit.click()
     page.wait_for_url(base + '/choose-academy')
     select(page, base, kind, org)
-    return page
+    return page, refresh
 
 
 def select(page, base, kind, org):
@@ -168,8 +198,9 @@ def select(page, base, kind, org):
 
 def journey(browser, bases, fx):
     first, second = fx.orgs
-    student = login(browser, bases['student'], 'student', fx.users['student'], first)
-    manager = login(browser, bases['manager'], 'manager', fx.users['manager'], first)
+    student, _ = login(browser, bases['student'], 'student', fx.users['student'], first)
+    verify_presence(student,first,200)
+    manager, refresh = login(browser, bases['manager'], 'manager', fx.users['manager'], first)
 
     def api(module, expected, body=None, academy=first):
         result = manager.evaluate("""async ([module,body,academy])=>{
@@ -192,6 +223,9 @@ def journey(browser, bases, fx):
     other = student.context.new_page()
     other.goto(bases['student'] + '/choose-academy')
     select(other, bases['student'], 'student', second)
+    verify_presence(other,second,200)
+    verify_presence(student,first,403)
+    print('Both academy heartbeats and stale heartbeat rejection passed')
     other.goto(bases['student'] + '/rewards')
     other.get_by_text('No transactions yet', exact=True).wait_for()
     check('Synthetic M2' not in other.locator('body').inner_text(), 'Mixed reward history')
@@ -222,6 +256,9 @@ def journey(browser, bases, fx):
         page.wait_for_url(bases[kind]+'/login')
         page.goto(bases[kind]+'/dashboard')
         page.wait_for_url('**/login*')
+        if kind=='manager':
+            verify_revocation(refresh)
+            print('Supabase rejected Manager session renewal before fixture cleanup')
         print(kind, 'logout passed')
 
 

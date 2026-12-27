@@ -78,3 +78,10 @@ it('denies domain data with no selected academy while preserving the account acc
   expect(requests).toHaveLength(0);
   expect((await client.rpc('mm_portal_access')).error).toBeNull();
 });
+it('only forwards heartbeats for the selected academy',async()=>{
+  const {client,requests}=fixture();
+  expect((await client.rpc('mm_student_heartbeat',{p_academy:second,p_path:'/'})).status).toBe(403);
+  expect(requests).toHaveLength(0);
+  expect((await client.rpc('mm_student_heartbeat',{p_academy:first,p_path:'/'})).error).toBeNull();
+  expect(requests).toHaveLength(1);
+});

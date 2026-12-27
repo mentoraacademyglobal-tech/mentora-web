@@ -126,8 +126,8 @@ try {
   // The original 25th routine remains installed but is no longer called by Manager.
   assert.equal((await query("select has_function_privilege('authenticated','public.mm_revenue_total()','execute') as present"))[0].present,true);
   const inventory = (await db.exec(await check('inventory'))).at(-1).rows[0];
-  assert.deepEqual(inventory,{expected_relations:57,expected_routines:24,missing_relations:[],
-    missing_invite_columns:[],missing_functions:[],no_authenticated_overload:[]});
+  assert.deepEqual(inventory,{expected_relations:57,expected_routines:25,missing_relations:[],
+    missing_invite_columns:[],missing_functions:['mm_student_heartbeat'],no_authenticated_overload:[]});
   const restored = await query(await check('project-b-recovery'));
   assert.deepEqual(restored.map(r=>[r.version,r.name,r.sql_bytes,r.statements_sha256]),manifest);
   const model = JSON.parse(await fixture('model.json'));
@@ -200,6 +200,17 @@ try {
     assert.deepEqual(wallet,{academy_wallet_keys:2,direct_delete_denied:true,direct_update_denied:true});
   }
   console.log('Isolated wallets, finance read-only access, audited admin adjustments and repeat application passed');
+  stage = 'academy presence';
+  const presenceSql=await readFile(new URL('../supabase/migrations/20261226000300_academy_presence.sql',import.meta.url),'utf8');
+  const presence=()=>query('select * from public.mm_student_presence order by id');
+  const beforePresence=await presence();
+  for(let i=0;i<2;i++){
+    const [result]=(await db.exec(presenceSql)).at(-1).rows;
+    assert.deepEqual(result,{academy_index:true,authenticated_allowed:true,anonymous_denied:true});
+    assert.deepEqual(await presence(),beforePresence);
+  }
+  assert.deepEqual((await db.exec(await check('inventory'))).at(-1).rows[0],{...inventory,missing_functions:[]});
+  console.log('Presence isolation, authorization, rollback and repeat application passed');
   stage = 'academy visibility and specialist permissions';
   const academyCheck=await check('project-b-academies');
   const result=(await db.exec(academyCheck)).at(-1).rows;

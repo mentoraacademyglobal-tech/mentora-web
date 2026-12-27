@@ -2,7 +2,7 @@
 import io
 import unittest
 import uuid
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 import project_b_sessions as sessions
 
 
@@ -47,6 +47,25 @@ class LocalAdmin:
 
 
 class SafetyTests(unittest.TestCase):
+    @patch.dict(sessions.os.environ, {'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY':'fixture'}, clear=True)
+    @patch.object(sessions.urllib.request,'build_opener')
+    def test_logout_requires_specific_refresh_denial(self, build):
+        opener = build.return_value
+        opener.open.return_value = MagicMock()
+        with self.assertRaisesRegex(RuntimeError,'refreshed after logout'):
+            sessions.verify_revocation('synthetic')
+        for error in ['bad_jwt','refresh_token_not_found']:
+            body=io.BytesIO(sessions.json.dumps({'error_code':error}).encode())
+            opener.open.side_effect=sessions.urllib.error.HTTPError('',400,'denied',{},body)
+            if error=='bad_jwt':
+                with self.assertRaisesRegex(RuntimeError,'unconfirmed'):
+                    sessions.verify_revocation('synthetic')
+            else:
+                sessions.verify_revocation('synthetic')
+        req=opener.open.call_args.args[0]
+        self.assertEqual(req.full_url,sessions.PROJECT+'/auth/v1/token?grant_type=refresh_token')
+        self.assertEqual(req.get_header('Apikey'),'fixture')
+
     @patch.dict(sessions.os.environ, {'NEXT_PUBLIC_SUPABASE_URL': sessions.PROJECT,
         'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY':'sb_publishable_fixture',
         'mentora_m2_temporary':'temporary-binding'}, clear=True)

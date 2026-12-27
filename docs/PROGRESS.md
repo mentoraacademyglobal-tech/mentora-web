@@ -1,5 +1,15 @@
 # M2 in progress
 
+## Presence and Manager logout follow-up
+
+Cloud revision 21 has zero runtime secrets. Both admin variable names are absent. The owner reported key revocation. The old value is unavailable for an independent revocation check. No accounts were enabled. The earlier bans and four suspensions were confirmed before removal.
+
+The Student heartbeat now requires the rendered academy to match the active selection. The [Project B migration](../supabase/migrations/20261226000300_academy_presence.sql) derives identity and time in the database and scopes presence by academy and student. It passed twice on the isolated Project B replay including manager visibility, suspension, unauthorized calls and synthetic rollback. Hosted application is pending. Run the complete migration in Project B only and expect three true fields.
+
+Manager logout now waits for server-side global sign-out before navigating. Rejections permit retry. Tests used the installed Supabase SDK and simulated HTTP responses. The [read-only cleanup check](../supabase/checks/project-b-m2-cleanup.sql) inspects prior synthetic bans, memberships, sessions, refresh tokens and a Manager logout audit event. Audit entries may be unavailable or expired. A missing session after cleanup alone cannot establish logout behavior. The live runner now requires both academy heartbeats, stale-tab denial and rejected Manager refresh before disabling accounts. Fresh authenticated verification remains pending. Existing access JWTs can remain valid until expiry.
+
+Both builds and lint passed. Tests passed for Student (125), Manager (95), scripts (18), runner (9) and signed-out smoke checks (14).
+
 ## Project B authenticated browser checkpoint
 
 Cloud revision 20 passed Auth admin and REST checks. Both local builds used Project B. The Student chooser previously returned to the chooser after saving a selection. A fresh dashboard navigation after the server action fixed it. Chromium used the Cloud proxy CA in an isolated profile. The runner accepts either temporary binding name and removes both before launching children.
