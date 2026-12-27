@@ -2,6 +2,16 @@
 
 First development checkpoint on `feature/lms-m2-user-management`, based on M1 commit `67f2c81`. M2 remains open. No hosted schema change, account activation, email or deployment was needed.
 
+## Staff safety update
+
+The [Project B migration](../supabase/migrations/20261226000100_staff_membership_safety.sql) addresses the first finding below. It is tested locally and pending hosted application. The access review describes the earlier baseline.
+
+- Both RPC signatures enforce the same rules. A staff change updates one active staff row in place or adds one beside family memberships. Parent, student and other academy rows keep their IDs and status. No membership is deleted. Only staff roles are valid targets. Removing staff access or converting a staff member to a student requires a separate workflow.
+- Any suspended or archived membership in the target academy blocks assignment. Multiple staff rows require review. The last eligible super admin cannot be demoted. Pending invitations require a verified identity and an eligible inviter and cannot add a second staff role. A later direct assignment expires the earlier pending invitation.
+- Manager sends the required guard parameter and returns 503 if the overload is absent. It reports conflicts as 409. Older clients remain subject to the baseline risk until the migration reaches Project B.
+- Run only the linked file in the Project B SQL Editor after confirming the four M1 migrations. Record the filename and result in the staging change log. Expect protected_signatures = 5, authenticated_allowed = true and anonymous_denied = true. The SQL Editor does not automatically record CLI migration history. Keep staff writes paused on older clients until verified.
+- Run npm test --prefix scripts for the isolated fixture. The private replay additionally checks the real Project B baseline, including has_role and is_guardian_of before and after reassignment. The migration was applied twice in memory. No hosted accounts were changed. Historical lost memberships cannot be inferred or restored by this change.
+
 ## Access review
 
 | Area | Existing behavior and changes | Remaining verification |

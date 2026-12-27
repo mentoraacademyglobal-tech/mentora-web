@@ -1,5 +1,11 @@
 # M2 in progress
 
+## Staff assignment safeguards
+
+The [staff safety update](M2-AUDIT.md#staff-safety-update) covers direct changes, verified assignments and pending invitations. All 68 Manager tests and 18 contract tests passed, along with Manager lint, typecheck, build and the private Project B replay. Hosted application and live synthetic verification remain pending. The cloud has publishable access only.
+
+## Initial audit
+
 The [M2 audit](M2-AUDIT.md) records the first changes on `feature/lms-m2-user-management` from M1 commit `67f2c81`. The Manager login, page guards, directories and invitation changes passed 63 Manager tests and nine signed-out smoke checks. The isolated Project B restore passed the new staff invitation checks. Next, protect existing memberships during role assignment and verify access across academies and live synthetic sessions. No hosted changes or production deployment.
 
 # M1 recovery handover
