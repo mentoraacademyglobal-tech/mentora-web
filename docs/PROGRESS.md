@@ -1,5 +1,9 @@
 # M3 academic management in progress
 
+## Timetable conflicts and attendance
+
+All four Project B class results matched the SQL checks. The [M3 report](M3-ACADEMICS.md) describes the Manager register, schedule guards and remaining work. The new migration passed twice in the isolated Project B replay. Local Manager checks, 120 Manager tests, 19 script tests, 19 signed-out checks and synthetic browser checks passed. Hosted SQL application, authenticated portal verification and concurrent scheduling checks remain pending. No hosted database writes this session.
+
 ## Class integrity and enrolment review
 
 All four supplied Project B enrolment results matched the migration. Isolated replay reproduced approval, refund, invite and rollback behavior. The [M3 report](M3-ACADEMICS.md) covers class and syllabus checks, explicit teacher access and the Class Workspace fix for implicit reactivation. Manager lint, build, types, 113 tests, 18 signed-out checks and local synthetic browser checks passed. The new class migration passed twice in isolation and awaits Project B application. No hosted writes in this session.

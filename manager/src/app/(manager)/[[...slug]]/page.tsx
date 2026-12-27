@@ -1,3 +1,4 @@
+import Attendance from '@/components/Attendance';
 import {canAccess,canReviewPayment} from '@/lib/permissions';
 import {demoMode} from '@/lib/demo';
 import { managerForRender, requireModulePage } from '@/lib/managerPage';
@@ -31,6 +32,7 @@ export default async function ManagerPage({params}:{params:Promise<{slug?:string
  if(slug.length!==1 || !Object.hasOwn(moduleBySlug,slug[0]))notFound();
  const mod=moduleBySlug[slug[0]];
  const {canWrite}=await requireModulePage(mod.slug);
+ if(mod.slug==='attendance' && !demoMode)return <Attendance canWrite={canWrite}/>;
  const canReview=Boolean(mod.approval) && (demoMode || canReviewPayment((await managerForRender()).role));
  return <ModuleView canReview={canReview} key={mod.slug} mod={mod} canWrite={canWrite}/>;
 }

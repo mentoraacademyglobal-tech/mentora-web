@@ -202,7 +202,7 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{module:
  }
  const payload={...fields,organisation_id:orgId};
  const {data,error}=await ctx.auth.supabase.from(ctx.module.table).insert(payload).select().single();
- if(error)return failed(error);
+ if(error)return classConflict(error.code) ?? failed(error);
  if(module==='recordings'&&videoId){
    const {error:srcError}=await ctx.auth.supabase.from('recording_sources').insert({recording_id:data.id,organisation_id:orgId,youtube_video_id:videoId});
    if(srcError){await ctx.auth.supabase.from('recordings').delete().eq('id',data.id);return failed(srcError);}

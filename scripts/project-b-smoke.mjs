@@ -76,6 +76,7 @@ for (const [rpc, args] of [
 
 const fixtureId='11111111-1111-4111-8111-111111111111';
 for (const [method,path,body] of [
+  ['POST','attendance/register',{session:fixtureId,student:fixtureId,mark:'present'}],
   ['POST','enrollments',{student_id:fixtureId,class_id:fixtureId}],
   ['PATCH','enrollments/'+fixtureId,{status:'active'}],
   ['POST','student-workspace/'+fixtureId,{action:'enroll',class_id:fixtureId}],

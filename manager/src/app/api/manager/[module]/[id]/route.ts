@@ -203,12 +203,12 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{mo
       if (sourceError) return NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: 400});
     }
 
-    if (module === 'lessons' && newMeetingUrl) {
-      const {error: meetingError} = await ctx.auth.supabase.rpc('mm_set_meeting_link', {
-        p_session: id,
-        p_url: newMeetingUrl,
+    if (module === 'lessons' && (newMeetingUrl || Object.keys(fields).length)) {
+      const {data,error}=await ctx.auth.supabase.rpc('mm_edit_lesson',{
+        p_org:ctx.auth.organisationId,p_session:id,p_changes:fields,p_url:newMeetingUrl
       });
-      if (meetingError) return NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: 400});
+      if(error)return classConflict(error.code) ?? NextResponse.json({error:'Unable to update lesson. Check access and meeting URL.'},{status:400});
+      return NextResponse.json(data);
     }
 
     if (!Object.keys(fields).length) {

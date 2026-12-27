@@ -47,8 +47,18 @@ Class Workspace now searches active students in pages of 25. Adding a student al
 
 Manager lint, type checking, build and 113 tests passed. All 18 signed-out smoke checks passed. Local Chromium at 390 and 1366 pixels with synthetic responses verified search, pagination, separate add and reactivate requests, and teacher restrictions. The isolated replay applied the class migration twice, compared existing rows and passed the enrolment lifecycle checks afterward.
 
+The supplied Project B class result confirms subject and syllabus integrity, batch mapping, teacher scope and fixture rollback. The isolated restore reproduced all four results. The hosted evidence comes from the supplied SQL output.
+
+## Timetable and attendance
+
+The [timetable migration](../supabase/migrations/20261227000300_timetable_attendance.sql) checks new lessons and changes to times or cancellation status. Back-to-back sessions are allowed. Overlapping scheduled lessons within one academy are blocked for the same class, explicit teacher or lead tutor. Teacher assignments also check current and future collisions. Historical schedules are left intact. A lead tutor still needs an explicit teaching assignment to access a roster. Manager returns a conflict message and saves meeting link edits and lesson changes atomically.
+
+Manager → Attendance lists started, uncancelled lessons in groups of 30. Admins, super admins, academic admins and assigned teachers can mark present, late, absent or excused. The register uses currently active learners whose enrolment started by the lesson date. A learner who later leaves or is suspended drops out of the current roster. Their marks remain stored. First joins are evidence only. A correction records the actor and both values. Repeating a mark creates no duplicate audit entry. Recorded attendance prevents rescheduling or cancelling the lesson. The register does not populate report cards.
+
+The isolated Project B restore applied the migration twice and preserved existing session rows. Tests checked overlapping edits, back-to-back lessons, cancellations, instructor conflicts, academy boundaries, assignment scope, suspension, future sessions, self-marking, first joins, corrections, direct grants and fixture rollback. Manager build, types, lint, 120 Manager tests, 19 script tests and 19 signed-out smoke checks passed. Local Chromium checks with simulated responses at 390 and 1366 pixels verified that joins start unmarked and staff can record and correct a mark.
+
 ## Next work
 
-1. Apply the entire class migration in the Project B SQL Editor. Expect no errors and four true fields for subject and syllabus, batch mapping, teacher scope and fixture rollback. No temporary Cloud admin key is required.
-2. Verify persisted changes with synthetic identities in both portals and test concurrent updates. The separate Student Workspace class picker still has a 500-class limit.
-3. Continue timetable conflict prevention and verified attendance. Session join logs alone do not establish attendance.
+1. Run the entire timetable migration in Project B after class integrity. Expect timetable_conflicts, attendance_scope, attendance_corrections and fixtures_rolled_back all true. The schema changes commit and the synthetic fixtures roll back.
+2. Verify authenticated behavior across both portals and concurrent scheduling with separate database connections. Existing lessons are not scanned for historical collisions. Shared students, rooms and meeting accounts are outside the current conflict rules.
+3. Continue with attendance history and reporting. The separate Student Workspace class picker still has a 500-class limit.

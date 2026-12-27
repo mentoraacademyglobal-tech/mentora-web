@@ -126,8 +126,8 @@ try {
   // The original 25th routine remains installed but is no longer called by Manager.
   assert.equal((await query("select has_function_privilege('authenticated','public.mm_revenue_total()','execute') as present"))[0].present,true);
   const inventory = (await db.exec(await check('inventory'))).at(-1).rows[0];
-  assert.deepEqual(inventory,{expected_relations:57,expected_routines:25,missing_relations:[],
-    missing_invite_columns:[],missing_functions:['mm_student_heartbeat'],no_authenticated_overload:[]});
+  assert.deepEqual(inventory,{expected_relations:57,expected_routines:26,missing_relations:[],
+    missing_invite_columns:[],missing_functions:['mm_edit_lesson','mm_session_attendance','mm_student_heartbeat'],no_authenticated_overload:[]});
   const restored = await query(await check('project-b-recovery'));
   assert.deepEqual(restored.map(r=>[r.version,r.name,r.sql_bytes,r.statements_sha256]),manifest);
   const model = JSON.parse(await fixture('model.json'));
@@ -209,7 +209,7 @@ try {
     assert.deepEqual(result,{academy_index:true,authenticated_allowed:true,anonymous_denied:true});
     assert.deepEqual(await presence(),beforePresence);
   }
-  assert.deepEqual((await db.exec(await check('inventory'))).at(-1).rows[0],{...inventory,missing_functions:[]});
+  assert.deepEqual((await db.exec(await check('inventory'))).at(-1).rows[0],{...inventory,missing_functions:['mm_edit_lesson','mm_session_attendance']});
   console.log('Presence isolation, authorization, rollback and repeat application passed');
   stage = 'academy visibility and specialist permissions';
   const academyCheck=await check('project-b-academies');
@@ -327,6 +327,18 @@ try {
     await access(true);
   } finally { await db.exec('ROLLBACK'); }
   console.log('M3 enrolment access, role restrictions, pause, departure and reactivation passed');
+  stage = 'M3 timetable and attendance';
+  const scheduleSql=await readFile(new URL('../supabase/migrations/20261227000300_timetable_attendance.sql',import.meta.url),'utf8');
+  const timetable=()=>query('select * from public.sessions order by id');
+  const priorLessons=await timetable();
+  for(let i=0;i<2;i++){
+    const result=(await db.exec(scheduleSql)).at(-2).rows;
+    assert.deepEqual(result,[{timetable_conflicts:true,attendance_scope:true,attendance_corrections:true,fixtures_rolled_back:true}]);
+    assert.deepEqual(await timetable(),priorLessons);
+    assert.deepEqual(await query('select * from public.mm_attendance'),[]);
+  }
+  assert.deepEqual((await db.exec(await check('inventory'))).at(-1).rows[0],{...inventory,missing_functions:[]});
+  console.log('M3 timetable, attendance, corrections and rollback passed twice');
 } catch (e) {
   console.error('Failed at',stage,e.code,e.position,e.code==='ERR_ASSERTION' ? e.stack.split('\n').at(-1) : e.message.slice(0,110));
   process.exitCode = 1;
