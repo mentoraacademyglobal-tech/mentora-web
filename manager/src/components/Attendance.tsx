@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import {managerFetch} from '@/lib/managerFetch';
+import AttendanceReport from './AttendanceReport';
 import styles from './Attendance.module.css';
 
 type Lesson={id:string;title:string;course:string;term:string|null;starts_at:string};
@@ -16,6 +17,7 @@ function date(value:string){
   return new Date(value).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
 }
 export default function Attendance({canWrite}:{canWrite:boolean}){
+  const [reporting,setReporting]=useState(false);
   const [lessons,setLessons]=useState<Lesson[]>([]);
   const [rows,setRows]=useState<Entry[]>([]);
   const [page,setPage]=useState(0);
@@ -48,9 +50,13 @@ export default function Attendance({canWrite}:{canWrite:boolean}){
   return <section className="page-content module-page">
     <div className="page-heading"><div>
       <p className="eyebrow">ACADEMICS</p><h1>Attendance</h1>
-      <p className="subhead">Choose a lesson that has started. First join times are shown for reference. Only staff marks count toward attendance.</p>
-    </div></div>
-    <div className={styles.panel}>
+      {!reporting&&<p className="subhead">Choose a lesson that has started. First join times are shown for reference. Only staff marks count toward attendance.</p>}
+    </div>
+      <button className="btn btn-outline" disabled={busy} onClick={()=>setReporting(!reporting)}>
+        {reporting?'Back to register':'Attendance report'}
+      </button>
+    </div>
+    {reporting?<AttendanceReport/>:<div className={styles.panel}>
       <label htmlFor="lesson">Class and lesson · Local time</label>
       <select id="lesson" disabled={busy} value={session} onChange={e=>register(e.target.value)}>
         <option value="">{lessons.length || busy || error?'Select a lesson':'No lessons on this page'}</option>
@@ -77,6 +83,6 @@ export default function Attendance({canWrite}:{canWrite:boolean}){
           </select>
         </div>;
       })}
-    </div>
+    </div>}
   </section>;
 }

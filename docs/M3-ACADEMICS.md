@@ -57,8 +57,20 @@ Manager → Attendance lists started, uncancelled lessons in groups of 30. Admin
 
 The isolated Project B restore applied the migration twice and preserved existing session rows. Tests checked overlapping edits, back-to-back lessons, cancellations, instructor conflicts, academy boundaries, assignment scope, suspension, future sessions, self-marking, first joins, corrections, direct grants and fixture rollback. Manager build, types, lint, 120 Manager tests, 19 script tests and 19 signed-out smoke checks passed. Local Chromium checks with simulated responses at 390 and 1366 pixels verified that joins start unmarked and staff can record and correct a mark.
 
+The supplied Project B SQL output confirms timetable conflicts, attendance scope, corrections and fixture rollback. The isolated replay reproduced the results twice. The hosted results were supplied by the owner.
+
+## Attendance reporting
+
+After the [report migration](../supabase/migrations/20261227000400_attendance_report.sql), open Manager → Attendance → Attendance report. Choose the inclusive UTC dates and optionally search for a class, batch or learner. Run the report and expand a learner to review lesson dates, titles and current marks. The default period is 30 days and the maximum is 366 days. Filters use the lesson start time.
+
+Each row represents one learner in one class. Overall counts and the rate use all matches across pages of 50. The rate is 100 × (present + late) / (present + late + absent), rounded to one decimal place. Excused marks are counted separately. With no eligible marks the rate is undefined. Unmarked lessons and join timestamps contribute nothing. A high percentage can reflect an incomplete register. This report does not estimate historic enrolment or write report cards.
+
+Admins, super admins and academic admins can review the selected academy. Teachers can review only their currently assigned classes. A learner's previously recorded marks remain in history after an enrolment pause. Corrections replace the displayed mark and the audit log keeps the change history. Report access is read-only through the authenticated function.
+
+The isolated Project B restore applied the migration twice and preserved the original session rows. Synthetic checks verified corrected marks, retained history, search, UTC boundaries, page totals, academy and teacher scope, denied access and rollback. Browser checks used synthetic responses at 390 and 1366 pixels and covered history, pagination, excused-only marks, filter changes and returning to the register.
+
 ## Next work
 
-1. Run the entire timetable migration in Project B after class integrity. Expect timetable_conflicts, attendance_scope, attendance_corrections and fixtures_rolled_back all true. The schema changes commit and the synthetic fixtures roll back.
+1. Apply the entire report migration in the Project B SQL Editor. Confirm report_totals, report_scope, corrected_history and fixtures_rolled_back are true.
 2. Verify authenticated behavior across both portals and concurrent scheduling with separate database connections. Existing lessons are not scanned for historical collisions. Shared students, rooms and meeting accounts are outside the current conflict rules.
-3. Continue with attendance history and reporting. The separate Student Workspace class picker still has a 500-class limit.
+3. The separate Student Workspace class picker still has a 500-class limit.

@@ -1,5 +1,9 @@
 # M3 academic management in progress
 
+## Attendance reporting
+
+All four supplied timetable and attendance results matched the Project B SQL checks. The [M3 report](M3-ACADEMICS.md) covers the new scoped register history, filters and rate assumptions. The reporting migration passed twice in isolation. Manager build, types, lint, 130 Manager tests, 19 script tests, 20 signed-out smoke checks and synthetic browser checks passed. Hosted report migration, live authenticated verification and concurrent scheduling remain pending. No hosted database writes this session.
+
 ## Timetable conflicts and attendance
 
 All four Project B class results matched the SQL checks. The [M3 report](M3-ACADEMICS.md) describes the Manager register, schedule guards and remaining work. The new migration passed twice in the isolated Project B replay. Local Manager checks, 120 Manager tests, 19 script tests, 19 signed-out checks and synthetic browser checks passed. Hosted SQL application, authenticated portal verification and concurrent scheduling checks remain pending. No hosted database writes this session.

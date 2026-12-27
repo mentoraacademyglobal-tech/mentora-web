@@ -89,3 +89,8 @@ for (const [method,path,body] of [
     assert.equal(response.status,403);
   });
 }
+
+test('Signed-out Manager denies attendance reports', async()=>{
+  const response=await local(3000,'/api/manager/attendance/report?from=2026-01-01&to=2026-01-31');
+  assert.equal(response.status,403);
+});
