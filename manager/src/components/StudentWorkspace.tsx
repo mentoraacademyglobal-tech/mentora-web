@@ -129,6 +129,32 @@ type ReportCard = {
   created_at: string;
 };
 
+type SpecialistRecord = {
+  profile:Pick<Profile,'full_name'>;
+  membership:Membership;
+  invoices?:Pick<Invoice,'id'|'invoice_no'|'status'|'amount'>[];
+  enrolments?:Pick<Enrolment,'id'|'class_name'|'status'>[];
+  reports?:Pick<ReportCard,'id'|'title'|'overall_grade'|'status'>[];
+};
+
+function SpecialistView({record}:{record:SpecialistRecord}){
+  return <section className="page-content student-workspace">
+    <Link className="btn btn-outline" href="/students"><ArrowLeft size={16}/> Students</Link>
+    <div className="page-heading"><div><p className="eyebrow">Student · Read only</p>
+      <h1>{record.profile.full_name || 'Student'}</h1>
+      <p className="subhead">Membership · {record.membership.status}</p></div></div>
+    {record.enrolments&&<section className="panel"><h2>Class enrolments</h2>
+      {record.enrolments.length===0&&<p>No visible enrolments.</p>}
+      {record.enrolments.map(e=><p key={e.id}>{e.class_name} · {e.status}</p>)}</section>}
+    {record.reports&&<section className="panel"><h2>Report cards</h2>
+      {record.reports.length===0&&<p>No visible reports.</p>}
+      {record.reports.map(r=><p key={r.id}>{r.title} · {r.overall_grade??'Ungraded'} · {r.status}</p>)}</section>}
+    {record.invoices&&<section className="panel"><h2>Recent invoices</h2>
+      {record.invoices.length===0&&<p>No visible invoices.</p>}
+      {record.invoices.map(i=><p key={i.id}>{i.invoice_no} · LKR {i.amount.toLocaleString('en-LK')} · {i.status}</p>)}</section>}
+  </section>;
+}
+
 type StudentPayload = {
   profile: Profile;
   membership: Membership | null;
@@ -171,6 +197,7 @@ const GRADES = [
 const MEDIUMS = ['English', 'Sinhala', 'Tamil'];
 
 export default function StudentWorkspace({id}: {id: string}) {
+  const [limited,setLimited]=useState<SpecialistRecord|null>(null);
   const [data, setData] = useState<StudentPayload | null>(null);
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
   const [loading, setLoading] = useState(true);
@@ -213,6 +240,8 @@ export default function StudentWorkspace({id}: {id: string}) {
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Unable to load student record');
 
+      if(json.readOnly){setData(null);setLimited(json);return;}
+      setLimited(null);
       setData(json);
       setFullName(json.profile.full_name ?? '');
       setPhone(json.profile.phone ?? '');
@@ -237,6 +266,7 @@ export default function StudentWorkspace({id}: {id: string}) {
 
       setAccountStatus(json.membership?.status ?? 'active');
     } catch (e) {
+      setData(null);setLimited(null);
       setError(e instanceof Error ? e.message : 'Loading failed');
     } finally {
       setLoading(false);
@@ -308,6 +338,7 @@ export default function StudentWorkspace({id}: {id: string}) {
     }
   }
 
+  if(limited)return <SpecialistView record={limited}/>;
   const takenClassIds = new Set(data?.enrolments.filter(e => e.status === 'active').map(e => e.class_id) ?? []);
 
   const tabs: {id: TabKey; label: string; count?: number}[] = [

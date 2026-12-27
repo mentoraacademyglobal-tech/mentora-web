@@ -1,3 +1,4 @@
+import {canAccess} from '@/lib/permissions';
 import {NextRequest,NextResponse} from 'next/server';
 import {z} from 'zod';
 import {managerContext} from '@/lib/api';
@@ -85,6 +86,35 @@ export async function GET(_request: NextRequest, {params}: {params: Promise<{id:
 
   const sb = ctx.auth.supabase;
   const org = ctx.auth.organisationId!;
+
+  // Student-directory read access alone must never load the full admin record.
+  if(!canAccess(ctx.auth.role,'students','write')){
+    const {data:profile,error}=await sb.from('profiles').select('id,full_name').eq('id',id).maybeSingle();
+    if(error || !profile)return NextResponse.json({error:'Student unavailable'},{status:404});
+    const sections:Record<string,unknown>={};
+    if(canAccess(ctx.auth.role,'invoices')){
+      const invoices=await sb.from('mm_invoices').select('id,invoice_no,amount,status')
+        .eq('organisation_id',org).eq('student_id',id).order('created_at',{ascending:false}).limit(50);
+      if(invoices.error)return NextResponse.json({error:'Invoices unavailable'},{status:503});
+      sections.invoices=invoices.data??[];
+    }
+    if(canAccess(ctx.auth.role,'courses')){
+      const classes=await sb.from('enrolments').select('id,status,classes(name)')
+        .eq('organisation_id',org).eq('student_id',id).order('started_on',{ascending:false}).limit(100);
+      if(classes.error)return NextResponse.json({error:'Enrolments unavailable'},{status:503});
+      sections.enrolments=(classes.data??[]).map(row=>({
+        id:row.id,status:row.status,class_name:(Array.isArray(row.classes)?row.classes[0]:row.classes)?.name??'Class'
+      }));
+    }
+    if(canAccess(ctx.auth.role,'report-cards')){
+      const reports=await sb.from('mm_report_cards').select('id,title,overall_grade,status')
+        .eq('organisation_id',org).eq('student_id',id).order('created_at',{ascending:false}).limit(20);
+      if(reports.error)return NextResponse.json({error:'Reports unavailable'},{status:503});
+      sections.reports=reports.data??[];
+    }
+    return NextResponse.json({readOnly:true,profile,membership:ctx.member,...sections},
+      {headers:{'Cache-Control':'private, no-store'}});
+  }
 
   // 1. Fetch core student identity & enrollment data
   const [profileRes, enrolRes, classRes, regRes] = await Promise.all([

@@ -40,8 +40,8 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     'tute-orders.*',
     'merchandise-orders.*',
     'tickets.*',
-    'points.*',
-    'coins.*',
+    'points.read',
+    'coins.read',
     'students.read',
   ],
   content_manager: [
@@ -110,4 +110,9 @@ export function getPermissionsForRole(role: string | null | undefined): string[]
     }
   }
   return out;
+}
+
+// Fulfilment and payment review are separate privileges on the same orders.
+export function canReviewPayment(role:string|null|undefined){
+  return role==='finance_admin'||role==='admin'||role==='super_admin';
 }

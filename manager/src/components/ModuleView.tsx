@@ -30,7 +30,7 @@ function StatusBadge({value}:{value:string}){
 
 type FormState = {open:boolean;creating:boolean;row:Row|null};
 
-export default function ModuleView({mod,canWrite}:{mod:Module;canWrite:boolean}){
+export default function ModuleView({mod,canWrite,canReview}:{mod:Module;canWrite:boolean;canReview:boolean}){
   const staff=mod.slug==='admins';
   const canCreate=canWrite&&!mod.readOnly;
   const statuses=mod.table==='memberships' ? MEMBERSHIP_STATUSES :
@@ -433,7 +433,7 @@ export default function ModuleView({mod,canWrite}:{mod:Module;canWrite:boolean})
                                 </a>
                               )}
                               {/* Approval */}
-                              {canWrite&&mod.approval&&(
+                              {canWrite&&canReview&&mod.approval&&(
                                 <>
                                   <button
                                     className="approve-action"

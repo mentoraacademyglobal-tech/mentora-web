@@ -1,4 +1,6 @@
-import { requireModulePage } from '@/lib/managerPage';
+import {canReviewPayment} from '@/lib/permissions';
+import {demoMode} from '@/lib/demo';
+import { managerForRender, requireModulePage } from '@/lib/managerPage';
 import '../../class-workspace.css';
 import '../../student-workspace.css';
 import Dashboard from '@/components/Dashboard';
@@ -27,5 +29,6 @@ export default async function ManagerPage({params}:{params:Promise<{slug?:string
  if(slug.length!==1 || !Object.hasOwn(moduleBySlug,slug[0]))notFound();
  const mod=moduleBySlug[slug[0]];
  const {canWrite}=await requireModulePage(mod.slug);
- return <ModuleView key={mod.slug} mod={mod} canWrite={canWrite}/>;
+ const canReview=Boolean(mod.approval) && (demoMode || canReviewPayment((await managerForRender()).role));
+ return <ModuleView canReview={canReview} key={mod.slug} mod={mod} canWrite={canWrite}/>;
 }

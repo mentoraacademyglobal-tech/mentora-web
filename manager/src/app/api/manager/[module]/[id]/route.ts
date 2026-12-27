@@ -1,3 +1,4 @@
+import {canReviewPayment} from '@/lib/permissions';
 import {staffAssignmentError} from '@/lib/staffAssignment';
 import {validateReferences} from '@/lib/references';
 import {NextRequest,NextResponse} from 'next/server';
@@ -25,7 +26,12 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{mo
   const isApprovalModule = Boolean(ctx.module.approval) || ['tute-orders', 'merchandise-orders'].includes(module);
 
   if (isApprovalModule) {
-    if (rawJson.dispatch_status !== undefined || rawJson.tracking_number !== undefined) {
+    const dispatch=rawJson.dispatch_status!==undefined || rawJson.tracking_number!==undefined;
+    if(!dispatch && !canReviewPayment(ctx.auth.role))return NextResponse.json({error:'Finance administration required'},{status:403});
+    const scoped=await ctx.auth.supabase.from(ctx.module.table).select('id')
+      .eq('organisation_id',ctx.auth.organisationId!).eq('id',id).maybeSingle();
+    if(scoped.error || !scoped.data)return NextResponse.json({error:'Order unavailable in this academy'},{status:404});
+    if (dispatch) {
       const payload = z.object({dispatch_status: z.enum(['processing','dispatched','delivered','cancelled']), tracking_number: z.string().trim().max(200).nullable().optional()}).safeParse(rawJson);
       if (!payload.success || !['tute-orders','merchandise-orders'].includes(module)) return NextResponse.json({error: 'Invalid dispatch request'}, {status: 400});
       const {data, error} = await ctx.auth.supabase.rpc('mm_fulfill_order', {

@@ -1,3 +1,4 @@
+import {moduleBySlug} from '@/lib/modules';
 import {NextResponse} from 'next/server';
 import {requireManager} from '@/lib/supabase';
 import {demoMode} from '@/lib/demo';
@@ -11,6 +12,9 @@ export async function POST(request:Request){
  const parsed=bodySchema.safeParse(await request.json().catch(() => null));if(!parsed.success)return NextResponse.json({error:'Invalid action payload'},{status:400});
  const {module,action,id,details}=parsed.data;
  if(!canAccess(auth.role,module,'write'))return NextResponse.json({error:'Forbidden'},{status:403});
+ const scoped=await auth.supabase.from(moduleBySlug[module].table).select('id')
+   .eq('organisation_id',auth.organisationId!).eq('id',id).maybeSingle();
+ if(scoped.error || !scoped.data)return NextResponse.json({error:'Record unavailable in this academy'},{status:404});
  if(module==='points'||module==='coins'){
   if(action!=='adjust')return NextResponse.json({error:'Invalid adjustment'},{status:400});
   const [amountStr,...reasonParts]=(details||'').split('|');const amount=Number(amountStr);const reason=reasonParts.join('|').trim();
