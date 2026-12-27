@@ -188,6 +188,18 @@ try {
   const safetyResult = (await db.exec(await check('project-b-staff-safety'))).at(-1).rows[0];
   assert.deepEqual(safetyResult,{staff_assignment:true,parent_and_guardian:true,suspension_blocked:true,archive_blocked:true,fixtures_rolled_back:true});
   console.log('M2 role changes, parent preservation, inactive membership blocks and pending invitations passed');
+  stage = 'academy wallet isolation';
+  const wallets=()=>Promise.all(['mm_points_accounts','mm_coin_accounts','mm_reward_transactions']
+    .map(table=>query('select * from public.'+table+' order by id')));
+  const priorWallets=await wallets();
+  assert.ok(priorWallets[0].length && priorWallets[1].length);
+  const walletSql=await readFile(new URL('../supabase/migrations/20261226000200_academy_wallets.sql',import.meta.url),'utf8');
+  for(let i=0;i<2;i++){
+    const [wallet]=(await db.exec(walletSql)).at(-1).rows;
+    assert.deepEqual(await wallets(),priorWallets);
+    assert.deepEqual(wallet,{academy_wallet_keys:2,direct_delete_denied:true,direct_update_denied:true});
+  }
+  console.log('Isolated wallets, finance read-only access, audited admin adjustments and repeat application passed');
   stage = 'academy visibility and specialist permissions';
   const academyCheck=await check('project-b-academies');
   const result=(await db.exec(academyCheck)).at(-1).rows;
