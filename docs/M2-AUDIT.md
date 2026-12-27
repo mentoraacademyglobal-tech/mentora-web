@@ -10,11 +10,20 @@ Student academy options come from active student memberships joined to organisat
 
 Manager now provides specialist views of the student workspace. Teachers see visible enrolments, academic administrators also see report cards and finance administrators see invoices. Inventory and content staff cannot open individual student records. Specialist views exclude the admin registration, reward, activity and account editing tools. Inventory order dispatch is separate from payment review. Reward adjustments require administrator access. Payment and reward targets are checked against the selected academy.
 
-### Project B staging tasks
+### Project B SQL verification and browser testing
 
-1. Apply [the wallet migration](../supabase/migrations/20261226000200_academy_wallets.sql) only to Project B. The baseline unique student key prevented separate wallets in a second academy. The new key includes the organisation. New memberships receive independent zero-balance wallets. Existing balances stay attached to their original academy. No automatic backfill is made for historical missing wallets. The administrator adjustment flow can create missing accounts. The migration restricts direct creation to admins with zero initial balances and tests finance denial and audited admin adjustment for both wallet kinds before committing. Expect two keys and both denial flags true.
-2. Run the entire [academy and specialist check](../supabase/checks/project-b-academies.sql) in a single SQL Editor batch. It exercises academy visibility, five role permission samples, suspension and cleanup. Expect five specialist roles and three true flags. It rolls back synthetic data.
-3. Verify real login, chooser, purchase, learning and specialist journeys with synthetic accounts. The local browser used synthetic network responses. No live authenticated browser test or hosted migration was performed from the cloud in this session. Existing single-user presence tracking still represents one current academy at a time.
+The Project B operator reported two academy wallet keys and both direct deletion and direct update denied. The [migration](../supabase/migrations/20261226000200_academy_wallets.sql) also checks synthetic finance denial and administrator adjustments before commit. The [academy check](../supabase/checks/project-b-academies.sql) returned academy isolation, suspension and rollback true with five sampled roles. The full batch must run without errors. This checks the database role helper and visibility through RLS. It does not prove browser login or every module permission.
+
+The private restore reproduced both results. Reapplying the migration preserved existing wallet and reward transaction rows. New student memberships receive distinct academy wallets. Historical missing wallets are not backfilled. The administrator adjustment flow can create a missing wallet. Presence tracking still represents one current academy at a time.
+
+#### Opt-in authenticated run
+
+The cloud accepted the Project B publishable key. Fourteen signed-out checks and Chromium redirects for both choosers passed. The temporary M1 admin key was revoked. No new live sign-in was possible in this checkpoint.
+
+- Run `python3 -B scripts/test_project_b_sessions.py` for offline safety checks. These use an in-memory admin double.
+- For the live run, build both apps with Project B public settings only, with demo mode disabled. The runner needs Node, Python Playwright and Chromium at /usr/bin/chromium. Provide a fresh temporary Project B secret through Cloud secrets as `MENTORA_PROJECT_B_ADMIN_KEY`. Never set a public variable for it.
+- Run `python3 -B scripts/project_b_sessions.py --run` in the repository root. This creates two synthetic academies and two new synthetic identities. It checks real sign-in, academy selection, separate wallet histories, stale tabs, five specialist role changes, suspension, restoration and logout. It does not modify M1 identities or send invitations.
+- The runner rotates passwords, bans its users, suspends their memberships and verifies cleanup, including on ordinary failure. No rows are deleted. A hard process termination can interrupt cleanup. Use the printed synthetic run tag to locate the two test identities and independently confirm bans and suspensions before revoking the temporary key. Remove the Cloud secret afterward.
 
 ## Staff safety update
 

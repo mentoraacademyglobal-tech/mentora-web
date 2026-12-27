@@ -1,5 +1,11 @@
 # M2 in progress
 
+## Project B wallet and academy verification
+
+The supplied hosted SQL results match both checks. The private replay reproduced the two wallet keys, direct write restrictions, academy isolation and suspension behavior for five specialist role samples. All 14 signed-out smoke checks passed. Chromium confirmed that both academy choosers redirect signed-out sessions to login.
+
+The [authenticated runner and safety checks](M2-AUDIT.md#opt-in-authenticated-run) are ready for a fresh Project B temporary secret. Four offline lifecycle tests passed. There was no admin key, hosted account activation or live M2 browser login in this checkpoint. Earlier staging task lists below are historical.
+
 ## Student academy and specialist checkpoint
 
 The supplied Project B staff rollback result matched all five expected values. The [audit](M2-AUDIT.md#student-academies-and-specialist-access) explains its evidence limits and the new rollback checks. Added Student academy selection, scoped API access, specialist student views and tighter payment and reward permissions. Both portals passed lint, type checks and builds. Local tests passed for 120 Student, 89 Manager, 18 script and 14 smoke cases. Local Chromium with synthetic responses confirmed separate academy settings and rejection of a stale tab. The private replay verified five specialist roles, academy isolation, repeated wallet migration and unchanged pre-existing wallet and transaction rows.

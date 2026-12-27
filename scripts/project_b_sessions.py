@@ -1,0 +1,264 @@
+"""Opt-in Project B browser checks. Run from the repository root with --run.
+
+Use clean, local Next builds. Never pass admin credentials to a portal, Chromium
+or a command argument. Only the new run's synthetic IDs can be changed.
+"""
+import datetime as dt
+import json
+import os
+import secrets
+import signal
+import sys
+import time
+import urllib.request
+import uuid
+from contextlib import ExitStack, contextmanager
+from pathlib import Path
+from subprocess import DEVNULL, Popen
+
+PROJECT = 'https://xqdnmvnzrgawadooshhl.supabase.co'
+PORTS = {'student': 3131, 'manager': 3132}
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def check(ok, label):
+    if not ok:
+        raise RuntimeError(label)
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+def admin_api(key):
+    opener = urllib.request.build_opener(NoRedirect)
+
+    def call(method, path, body=None):
+        check(path.startswith(('/auth/v1/admin/users', '/rest/v1/')), 'Invalid endpoint')
+        req = urllib.request.Request(PROJECT + path, method=method, headers={
+            'apikey': key, 'Content-Type': 'application/json', 'Prefer': 'return=representation'
+        }, data=json.dumps(body).encode() if body is not None else None)
+        with opener.open(req, timeout=20) as response:
+            return json.loads(response.read() or 'null')
+    return call
+
+
+class Fixtures:
+    def __init__(self, call):
+        self.call = call
+        self.tag = 'm2-' + secrets.token_hex(8)
+        self.users = {}
+        self.orgs = []
+        self.provisioned = set()
+
+    def create(self):
+        for suffix in ['first', 'second']:
+            row, = self.call('POST', '/rest/v1/organisations', {
+                'name': 'M2 synthetic ' + suffix, 'slug': self.tag + '-' + suffix})
+            self.orgs.append(str(uuid.UUID(row['id'])))
+        for kind, roles in [('student', ['student', 'student']), ('manager', ['admin', 'teacher'])]:
+            email = self.tag + '-' + kind + '@example.invalid'
+            password = secrets.token_urlsafe(32) + 'a1!'
+            # Start banned. Only activate after recording the returned ID and
+            # provisioning memberships, so a failed setup cannot leave login open.
+            result = self.call('POST', '/auth/v1/admin/users', {
+                'email': email, 'email_confirm': True, 'password': password,
+                'ban_duration': '876000h', 'app_metadata': {'mentora_run': self.tag}})
+            uid = str(uuid.UUID(result['id']))
+            self.users[kind] = (uid, email, password)
+            check(result.get('email') == email, 'Unexpected synthetic identity')
+            self.call('POST', '/rest/v1/memberships', [
+                {'user_id': uid, 'organisation_id': org, 'role': role, 'status': 'active'}
+                for org, role in zip(self.orgs, roles)])
+            self.provisioned.add(uid)
+        for uid, _, _ in self.users.values():
+            self.call('PUT', '/auth/v1/admin/users/' + uid, {'ban_duration': 'none'})
+
+    def change(self, kind, **fields):
+        uid = self.users[kind][0]
+        path = '/rest/v1/memberships?user_id=eq.' + uid + '&organisation_id=eq.' + self.orgs[0]
+        row, = self.call('PATCH', path, fields)
+        check(all(row[k] == v for k, v in fields.items()), 'Fixture role update failed')
+
+    def close(self):
+        # Retry independently, even when a different account or operation fails.
+        failed = []
+        for kind, (uid, email, _) in self.users.items():
+            auth = '/auth/v1/admin/users/' + uid
+            members = '/rest/v1/memberships?user_id=eq.' + uid
+            for task in ['ban', 'suspend', 'verify']:
+                for attempt in range(3):
+                    try:
+                        if task == 'ban':
+                            self.call('PUT', auth, {'ban_duration': '876000h',
+                                                     'password': secrets.token_urlsafe(32) + 'a1!'})
+                        elif task == 'suspend':
+                            self.call('PATCH', members, {'status': 'suspended'})
+                        else:
+                            user = self.call('GET', auth)
+                            rows = self.call('GET', members + '&select=status')
+                            until = dt.datetime.fromisoformat(user['banned_until'].replace('Z', '+00:00'))
+                            check(user['email'] == email and until > dt.datetime.now(dt.timezone.utc)
+                                  and (uid not in self.provisioned or len(rows) == len(self.orgs))
+                                  and all(row['status'] == 'suspended' for row in rows), 'Cleanup incomplete')
+                        break
+                    except Exception:
+                        if attempt == 2:
+                            failed.append(kind + ' ' + task)
+                        else:
+                            time.sleep(1)
+        check(not failed, 'Cleanup needs review for ' + self.tag + ': ' + ', '.join(failed))
+
+
+
+@contextmanager
+def local_portal(kind):
+    folder = ROOT / kind
+    check((folder / '.next/BUILD_ID').is_file(), 'Build both portals first')
+    # Student auth runs in server actions. Manager also signs in from the browser.
+    paths = ['.next/server/chunks']
+    if kind == 'manager':
+        paths.append('.next/static/chunks')
+    for path in paths:
+        check(any(PROJECT.encode() in chunk.read_bytes() for chunk in
+                  (folder / path).rglob('*.js')), 'Project B build required')
+    check(not list(folder.glob('.env*local')), 'Review local environment overrides first')
+    env = {k: os.environ[k] for k in ['PATH', 'HOME', 'NEXT_PUBLIC_SUPABASE_URL',
+           'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY',
+           'https_proxy', 'http_proxy', 'no_proxy', 'NODE_EXTRA_CA_CERTS'] if k in os.environ}
+    env.update(NEXT_TELEMETRY_DISABLED='1', NODE_USE_ENV_PROXY='1')
+    port = PORTS[kind]
+    base = 'http://127.0.0.1:' + str(port)
+    with Popen(['node', 'node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', str(port)],
+               cwd=folder, env=env, stdout=DEVNULL, stderr=DEVNULL) as proc:
+        try:
+            time.sleep(2)
+            check(proc.poll() is None, 'Could not start ' + kind)
+            with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(base+'/login',timeout=15) as r:
+                check(b'Welcome back' in r.read(), 'Unexpected login page')
+            yield base
+        finally:
+            proc.terminate()
+
+
+def login(browser, base, kind, identity, org):
+    context = browser.new_context(service_workers='block')
+    context.set_default_timeout(30000)
+    context.route('**/*', lambda r: r.continue_() if r.request.url.startswith(
+        (base+'/', PROJECT+'/')) else r.abort())
+    page = context.new_page()
+    page.goto(base + '/login')
+    page.locator('input[name=email]').fill(identity[1])
+    page.locator('input[name=password]').fill(identity[2])
+    page.locator('button[type=submit]').first.click()
+    page.wait_for_url(base + '/choose-academy')
+    select(page, base, kind, org)
+    return page
+
+
+def select(page, base, kind, org):
+    page.locator('select[name=academy]').select_option(org)
+    page.get_by_text('Continue to dashboard').click()
+    page.wait_for_url(base + '/dashboard')
+    page.locator('[data-' + kind + '-academy="' + org + '"]').wait_for()
+    print(kind, 'academy selected')
+
+
+def journey(browser, bases, fx):
+    first, second = fx.orgs
+    student = login(browser, bases['student'], 'student', fx.users['student'], first)
+    manager = login(browser, bases['manager'], 'manager', fx.users['manager'], first)
+
+    def api(module, expected, body=None, academy=first):
+        result = manager.evaluate("""async ([module,body,academy])=>{
+          const r=await fetch('/api/manager/'+module,{headers:{'x-mentora-academy':academy,
+            'Content-Type':'application/json'},method:body?'POST':'GET',body:body?JSON.stringify(body):undefined});
+          return [r.status,r.ok?await r.json():null];
+        }""", [module, body, academy])
+        check(result[0] == expected, module+' returned '+str(result[0]))
+        return result[1]
+
+    for kind in ['points', 'coins']:
+        row, = api(kind, 200)['rows']
+        check(row['student_id'] == fx.users['student'][0] and row['organisation_id'] == first,
+              'Unexpected wallet owner')
+        api('actions', 200, {'module': kind, 'id': row['id'], 'action': 'adjust',
+                             'details': '7|Synthetic M2 '+kind})
+    student.goto(bases['student'] + '/rewards')
+    for kind in ['points','coins']:
+        student.get_by_text('Synthetic M2 '+kind, exact=True).wait_for()
+    other = student.context.new_page()
+    other.goto(bases['student'] + '/choose-academy')
+    select(other, bases['student'], 'student', second)
+    other.goto(bases['student'] + '/rewards')
+    other.get_by_text('No transactions yet', exact=True).wait_for()
+    check('Synthetic M2' not in other.locator('body').inner_text(), 'Mixed reward history')
+    check(student.evaluate("""async org=>(await fetch('/api/student/settings',
+        {headers:{'x-mentora-student-academy':org}})).status""",first)==403,'Stale tab accepted')
+    print('Separate wallet histories and stale Student tab passed')
+    for role, allowed, denied in [
+        ('academic_admin','exams','invoices'), ('finance_admin','invoices','exams'),
+        ('inventory_manager','products','resources'), ('content_manager','resources','products'),
+        ('teacher','courses','invoices')]:
+        fx.change('manager', role=role)
+        api(allowed,200)
+        api(denied,403)
+        api('admins',403)
+        print(role, 'allow and denial passed')
+    fx.change('manager',status='suspended')
+    api('dashboard',403)
+    fx.change('manager',role='admin',status='active')
+    api('dashboard',200)
+    manager.goto(bases['manager']+'/choose-academy')
+    select(manager,bases['manager'],'manager',second)
+    api('dashboard',403)
+    api('courses',200,academy=second)
+    api('invoices',403,academy=second)
+    print('Manager suspension, restoration and switching passed')
+    for page, kind in [(manager,'manager'), (other,'student')]:
+        page.locator('button:visible').filter(has_text='Log out').first.click()
+        page.wait_for_url(bases[kind]+'/login')
+        page.goto(bases[kind]+'/dashboard')
+        page.wait_for_url('**/login*')
+        print(kind, 'logout passed')
+
+
+def main():
+    check(os.getenv('NEXT_PUBLIC_SUPABASE_URL') == PROJECT and
+          os.getenv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY','').startswith('sb_publishable_')
+          and os.getenv('NEXT_PUBLIC_MENTORA_DEMO') != '1', 'Project B public settings required')
+    secret = os.environ.pop('MENTORA_PROJECT_B_ADMIN_KEY','')
+    check(secret.startswith('sb_secret_'), 'Temporary Project B secret unavailable')
+    for name in ['DEBUG','PWDEBUG','GH_TOKEN','GITHUB_TOKEN']:
+        os.environ.pop(name,None)
+    call = admin_api(secret)
+    check(sys.argv[1:]==['--run'], 'Use --run for synthetic Project B testing')
+    # Verify key acceptance without reading unrelated rows.
+    check(call('GET','/rest/v1/organisations?select=id&slug=eq.preflight-'+secrets.token_hex(12))==[],
+          'Unexpected preflight response')
+    from playwright.sync_api import sync_playwright
+    with ExitStack() as stack:
+        bases={kind:stack.enter_context(local_portal(kind)) for kind in PORTS}
+        pw=stack.enter_context(sync_playwright())
+        browser=pw.chromium.launch(executable_path='/usr/bin/chromium')
+        stack.callback(browser.close)
+        fx=Fixtures(call)
+        print('Synthetic run',fx.tag,flush=True)
+        try:
+            fx.create()
+            journey(browser,bases,fx)
+        finally:
+            fx.close()
+            if fx.users:
+                print('Verified bans and suspension of all created synthetic memberships.')
+
+
+if __name__=='__main__':
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
+    try:
+        main()
+    except Exception as exc:
+        # Browser exceptions can include field input. Never print their messages.
+        print('Stopped:',str(exc) if type(exc) is RuntimeError else type(exc).__name__)
+        sys.exit(1)
