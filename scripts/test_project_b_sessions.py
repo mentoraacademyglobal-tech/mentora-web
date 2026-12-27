@@ -1,4 +1,5 @@
 """Offline lifecycle checks. No network, real tokens, or persistent fixtures."""
+import io
 import unittest
 import uuid
 from unittest.mock import Mock, patch
@@ -77,6 +78,20 @@ class SafetyTests(unittest.TestCase):
         with patch.object(sessions,'admin_api',return_value=call), patch.object(sessions,'Fixtures') as fixtures:
             with self.assertRaisesRegex(RuntimeError,'HTTP 403'):
                 sessions.main()
+            fixtures.assert_not_called()
+        self.assertEqual(call.call_count,1)
+
+    @patch.dict(sessions.os.environ, {'NEXT_PUBLIC_SUPABASE_URL': sessions.PROJECT,
+        'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY':'sb_publishable_fixture',
+        'MENTORA_PROJECT_B_ADMIN_KEY':'unregistered-binding'}, clear=True)
+    @patch.object(sessions.sys, 'argv', ['test', '--run'])
+    def test_unregistered_key_stops_without_exposing_response(self):
+        body = io.BytesIO(b'{"message":"Unregistered API key","hint":"private test detail"}')
+        call = Mock(side_effect=sessions.urllib.error.HTTPError('',401,'denied',{},body))
+        with patch.object(sessions,'admin_api',return_value=call), patch.object(sessions,'Fixtures') as fixtures:
+            with self.assertRaises(RuntimeError) as error:
+                sessions.main()
+            self.assertEqual(str(error.exception), 'Project B preflight rejected with HTTP 401 (unregistered API key)')
             fixtures.assert_not_called()
         self.assertEqual(call.call_count,1)
 

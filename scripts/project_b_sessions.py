@@ -244,7 +244,16 @@ def main():
         check(call('GET','/rest/v1/organisations?select=id&slug=eq.'+marker)==[],
               'Unexpected database response')
     except urllib.error.HTTPError as exc:
-        raise RuntimeError('Project B preflight rejected with HTTP '+str(exc.code)) from None
+        # Never include a remote response body or credential in error output.
+        reason = ''
+        if exc.code == 401 and exc.fp is not None:
+            try:
+                result = json.loads(exc.read(4096))
+                if isinstance(result, dict) and result.get('message') == 'Unregistered API key':
+                    reason = ' (unregistered API key)'
+            except (OSError, ValueError):
+                pass
+        raise RuntimeError('Project B preflight rejected with HTTP '+str(exc.code)+reason) from None
     print('Project B Auth admin and database preflight passed.',flush=True)
     if sys.argv[1:]==['--check']:
         return
