@@ -1,4 +1,4 @@
-import {canReviewPayment} from '@/lib/permissions';
+import {canAccess,canReviewPayment} from '@/lib/permissions';
 import {demoMode} from '@/lib/demo';
 import { managerForRender, requireModulePage } from '@/lib/managerPage';
 import '../../class-workspace.css';
@@ -19,8 +19,10 @@ export default async function ManagerPage({params}:{params:Promise<{slug?:string
    return <SettingsWorkspace/>;
  }
  if(slug[0]==='classroom' && slug.length===2) {
-   await requireModulePage('courses');
-   return <ClassWorkspace id={slug[1]}/>;
+   const {canWrite}=await requireModulePage('courses');
+   const role=demoMode?'admin':(await managerForRender()).role;
+   return <ClassWorkspace id={slug[1]} canEdit={canWrite} canEnrol={canAccess(role,'enrollments','write')}
+     canUpload={canAccess(role,'resources','write')} canRecord={canAccess(role,'recordings','write')}/>;
  }
  if(['student','students'].includes(slug[0]) && slug.length===2) {
    await requireModulePage('students');

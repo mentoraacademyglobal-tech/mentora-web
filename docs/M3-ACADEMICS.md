@@ -33,8 +33,22 @@ The migration passed twice on an isolated Project B restore. Before and after sn
 
 Both portals passed lint and builds. Manager passed 107 tests, Student 127, scripts 19 and signed-out smoke checks 18. No live authenticated writes were performed.
 
+## Project B enrolment result
+
+The supplied SQL output matches all four expected fields. The transaction sets its success marker only after the synthetic checks and rollback. The replay reproduced those results and preserved the existing snapshots. The rollback covers fixtures, while the migration commits the guards. No independent hosted catalog read or real payment processing was performed.
+
+## Classes, batches and teacher scope
+
+The [class migration](../supabase/migrations/20261227000200_class_integrity.sql) keeps batches as the class term. Creation rejects ambiguous subject names. New or changed subject links require a published version in the same academy. Automatic selection uses the newest published version by creation time with ID as the tie-breaker. A new subject can still receive its initial published syllabus. An existing subject with only draft or retired versions must be published first. Existing classes are not reassigned.
+
+A lead tutor is descriptive. Only an explicit assignment grants teaching access. The migration requires active academy teachers, rejects cross-academy assignments and tests teacher invitation redemption and suspension. It checks new assignments without rewriting history.
+
+Class Workspace now searches active students in pages of 25. Adding a student always creates a new enrolment. Pause, end and reactivate each require explicit confirmation. Use the main directory for records beyond the most recent 100 in a class. Write controls follow the Manager role.
+
+Manager lint, type checking, build and 113 tests passed. All 18 signed-out smoke checks passed. Local Chromium at 390 and 1366 pixels with synthetic responses verified search, pagination, separate add and reactivate requests, and teacher restrictions. The isolated replay applied the class migration twice, compared existing rows and passed the enrolment lifecycle checks afterward.
+
 ## Next work
 
-1. Run the entire migration in Project B SQL Editor as postgres. It requires no Cloud admin key. Expect no errors and four true fields for enrolment safeguards, payment approval and refund, invitation redemption and fixture rollback. The migration commits the protections and rolls back only its temporary test records. Stop on any error and retain the error code.
-2. Verify persisted changes in both portals with synthetic Project B identities. Exercise class selection beyond the current 500-class limit and test desktop and mobile layouts.
-3. Review class creation, subject and batch mapping, teacher assignments, timetable conflicts and verified attendance. Session join logs alone do not establish attendance.
+1. Apply the entire class migration in the Project B SQL Editor. Expect no errors and four true fields for subject and syllabus, batch mapping, teacher scope and fixture rollback. No temporary Cloud admin key is required.
+2. Verify persisted changes with synthetic identities in both portals and test concurrent updates. The separate Student Workspace class picker still has a 500-class limit.
+3. Continue timetable conflict prevention and verified attendance. Session join logs alone do not establish attendance.

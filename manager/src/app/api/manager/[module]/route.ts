@@ -1,3 +1,4 @@
+import {classConflict} from '@/lib/classIntegrity';
 import {createEnrolment} from '@/lib/enrolments';
 import {staffAssignmentError} from '@/lib/staffAssignment';
 import {STAFF_ROLES, MEMBERSHIP_STATUSES} from '@/lib/permissions';
@@ -175,7 +176,7 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{module:
        rate_per_lesson:fields.rate_per_lesson??0,discount_amount:fields.discount_amount??0,
        display_order:fields.display_order??0,status:fields.status||'active',image_path:fields.image_path||null}
    });
-   if(createError)return failed(createError);
+   if(createError)return classConflict(createError.code) ?? failed(createError);
    const {data:created,error:readError}=await ctx.auth.supabase.from('classes').select('*')
      .eq('organisation_id',orgId).eq('id',createdId).single();
    if(readError)return failed(readError);

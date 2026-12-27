@@ -33,7 +33,7 @@ export const modules:Module[]=[
   {...name,label:'Course / class name',section:'Course details'},
   {key:'subject_name',label:'Subject (e.g. Mathematics)',required:true,section:'Course details',hint:'Type a subject name. Mentora will reuse an existing subject or create the required syllabus automatically.'},
   {key:'term',label:'Batch / academic term (optional)',section:'Course details'},
-  {key:'tutor_id',label:'Lead tutor',relation:'tutors',section:'Teaching & delivery'},
+  {key:'tutor_id',label:'Lead tutor',hint:'This label does not grant teaching access. Use a teacher class invitation to assign access.',relation:'tutors',section:'Teaching & delivery'},
   {key:'zoom_account',label:'Zoom account / meeting label',section:'Teaching & delivery'},
   {key:'course_type',label:'Class type',type:'select',options:['online','physical','hybrid','revision','recorded'],section:'Teaching & delivery'},
   {key:'announcement',label:'Announcement for students',type:'textarea',section:'Teaching & delivery'},

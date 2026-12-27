@@ -1,3 +1,4 @@
+import {classConflict} from '@/lib/classIntegrity';
 import {changeEnrolment,enrolmentConflict} from '@/lib/enrolments';
 import {canReviewPayment} from '@/lib/permissions';
 import {staffAssignmentError} from '@/lib/staffAssignment';
@@ -134,16 +135,6 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{mo
         delete fields.subject_name;
       }
 
-      if (fields.tutor_id) {
-        const {data: tutor} = await ctx.auth.supabase
-          .from('memberships')
-          .select('user_id')
-          .eq('organisation_id', ctx.auth.organisationId!)
-          .eq('user_id', String(fields.tutor_id))
-          .eq('role', 'teacher')
-          .maybeSingle();
-        if (!tutor) return NextResponse.json({error: 'Selected tutor does not belong to your academy'}, {status: 400});
-      }
       if (fields.subject_id) {
         const {data: subject} = await ctx.auth.supabase
           .from('subjects')
@@ -153,14 +144,17 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{mo
           .maybeSingle();
         if (!subject) return NextResponse.json({error: 'Subject not in academy'}, {status: 400});
 
-        const {data: version} = await ctx.auth.supabase
+        const {data: version,error:versionError} = await ctx.auth.supabase
           .from('syllabus_versions')
           .select('id')
           .eq('subject_id', String(fields.subject_id))
           .eq('organisation_id', ctx.auth.organisationId!)
+          .eq('status','published')
+          .order('created_at',{ascending:false}).order('id',{ascending:false})
           .limit(1)
           .maybeSingle();
-        if (!version) return NextResponse.json({error: 'No syllabus version for this subject'}, {status: 400});
+        if (versionError) return NextResponse.json({error:'Unable to check the syllabus.'},{status:503});
+        if (!version) return NextResponse.json({error: 'Publish a syllabus for this subject first.'}, {status: 400});
         fields.syllabus_version_id = version.id;
       }
     }
@@ -229,7 +223,7 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{mo
       .select()
       .single();
 
-    if (error) return NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: 400});
+    if (error) return classConflict(error.code) ?? NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: 400});
     return NextResponse.json(module==='exam-questions'?{id}:data);
   } catch (e) {
     return NextResponse.json({error: e instanceof Error ? e.message : 'Invalid input'}, {status: 400});

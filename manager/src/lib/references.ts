@@ -12,7 +12,7 @@ export async function validateReferences(db:SupabaseClient,org:string,module:Mod
   const directory=['students','tutors','admins'].includes(field.relation);
   let query=db.from(related.table).select('id').eq('organisation_id',org).eq(directory?'user_id':'id',String(value));
   if(field.relation==='students')query=query.eq('role','student');
-  if(field.relation==='tutors')query=query.eq('role','teacher');
+  if(field.relation==='tutors')query=query.eq('role','teacher').eq('status','active');
   const {data,error}=await query.limit(1).maybeSingle();
   if(error || !data)return `${field.label} is unavailable in this academy`;
  }

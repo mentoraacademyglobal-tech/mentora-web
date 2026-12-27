@@ -281,6 +281,17 @@ try {
     assert.deepEqual(await enrolmentData(),beforeGuard);
   }
   console.log('M3 payment, refund, invitation, rollback and repeat migration passed');
+  stage = 'M3 class integrity';
+  const classSql=await readFile(new URL('../supabase/migrations/20261227000200_class_integrity.sql',import.meta.url),'utf8');
+  const classData=()=>Promise.all(['subjects','syllabus_versions','classes','class_teachers']
+    .map(table=>query('select * from public.'+table+' order by 1,2,3')));
+  const priorClasses=await classData();
+  for(let i=0;i<2;i++){
+    const result=(await db.exec(classSql)).at(-2).rows;
+    assert.deepEqual(result,[{subject_and_syllabus:true,batch_mapping:true,teacher_scope:true,fixtures_rolled_back:true}]);
+    assert.deepEqual(await classData(),priorClasses);
+  }
+  console.log('M3 class integrity, batch mapping, teacher access and rollback passed');
   stage = 'M3 enrolment lifecycle';
   const course=rows.enrolments[0].class_id;
   await db.exec('BEGIN');

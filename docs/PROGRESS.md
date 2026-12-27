@@ -1,5 +1,9 @@
 # M3 academic management in progress
 
+## Class integrity and enrolment review
+
+All four supplied Project B enrolment results matched the migration. Isolated replay reproduced approval, refund, invite and rollback behavior. The [M3 report](M3-ACADEMICS.md) covers class and syllabus checks, explicit teacher access and the Class Workspace fix for implicit reactivation. Manager lint, build, types, 113 tests, 18 signed-out checks and local synthetic browser checks passed. The new class migration passed twice in isolation and awaits Project B application. No hosted writes in this session.
+
 ## Database enrolment safeguards
 
 The [M3 checkpoint](M3-ACADEMICS.md) documents the migration, payment and invitation behavior, portal conflict messages and staging handoff. The isolated Project B replay and CI database fixture each passed two applications with synthetic rollback. Both portal builds and lint passed alongside 107 Manager, 127 Student, 19 script and 18 signed-out smoke tests. Hosted migration and authenticated verification remain pending. No Project B SQL connection was available.
