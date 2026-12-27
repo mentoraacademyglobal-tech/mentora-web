@@ -1,4 +1,4 @@
-"""Opt-in Project B browser checks. Run from the repository root with --run.
+"""Opt-in Project B browser checks. Run from the repository root with --run (M2) or --m3.
 
 Use clean, local Next builds. Never pass admin credentials to a portal, Chromium
 or a command argument. Only the new run's synthetic IDs can be changed.
@@ -46,9 +46,9 @@ def admin_api(key):
 
 
 class Fixtures:
-    def __init__(self, call):
+    def __init__(self, call, milestone="m2"):
         self.call = call
-        self.tag = 'm2-' + secrets.token_hex(8)
+        self.tag = milestone + '-' + secrets.token_hex(8)
         self.users = {}
         self.orgs = []
         self.provisioned = set()
@@ -56,7 +56,7 @@ class Fixtures:
     def create(self):
         for suffix in ['first', 'second']:
             row, = self.call('POST', '/rest/v1/organisations', {
-                'name': 'M2 synthetic ' + suffix, 'slug': self.tag + '-' + suffix})
+                'name': self.tag + ' synthetic ' + suffix, 'slug': self.tag + '-' + suffix})
             self.orgs.append(str(uuid.UUID(row['id'])))
         for kind, roles in [('student', ['student', 'student']), ('manager', ['admin', 'teacher'])]:
             email = self.tag + '-' + kind + '@example.invalid'
@@ -251,7 +251,11 @@ def journey(browser, bases, fx):
     api('courses',200,academy=second)
     api('invoices',403,academy=second)
     print('Manager suspension, restoration and switching passed')
-    for page, kind in [(manager,'manager'), (other,'student')]:
+    logout(manager, other, refresh, bases)
+
+
+def logout(manager, student, refresh, bases):
+    for page, kind in [(manager,'manager'), (student,'student')]:
         page.locator('button:visible').filter(has_text='Log out').first.click()
         page.wait_for_url(bases[kind]+'/login')
         page.goto(bases[kind]+'/dashboard')
@@ -277,7 +281,7 @@ def main():
     for name in ['DEBUG','PWDEBUG','GH_TOKEN','GITHUB_TOKEN']:
         os.environ.pop(name,None)
     call = admin_api(secret)
-    check(sys.argv[1:] in (['--check'], ['--run']), 'Use --check or --run')
+    check(sys.argv[1:] in (['--check'], ['--run'], ['--m3']), 'Use --check, --run or --m3')
     marker='preflight-'+secrets.token_hex(12)
     try:
         auth=call('GET','/auth/v1/admin/users?page=1&per_page=1&filter='+marker)
@@ -304,11 +308,19 @@ def main():
         pw=stack.enter_context(sync_playwright())
         browser=pw.chromium.launch(executable_path='/usr/bin/chromium')
         stack.callback(browser.close)
-        fx=Fixtures(call)
+        m3 = sys.argv[1:] == ['--m3']
+        fx=Fixtures(call, 'm3' if m3 else 'm2')
         print('Synthetic run',fx.tag,flush=True)
         try:
             fx.create()
-            journey(browser,bases,fx)
+            if m3:
+                from project_b_academics import academics
+                student, _ = login(browser, bases['student'], 'student', fx.users['student'], fx.orgs[0])
+                manager, refresh = login(browser, bases['manager'], 'manager', fx.users['manager'], fx.orgs[0])
+                academics(manager, student, bases, fx, select)
+                logout(manager, student, refresh, bases)
+            else:
+                journey(browser,bases,fx)
         finally:
             fx.close()
             if fx.users:

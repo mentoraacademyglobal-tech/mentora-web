@@ -71,6 +71,14 @@ The isolated Project B restore applied the migration twice and preserved the ori
 
 ## Next work
 
-1. Apply the entire report migration in the Project B SQL Editor. Confirm report_totals, report_scope, corrected_history and fixtures_rolled_back are true.
+1. Run the authenticated Project B checks with the temporary admin binding and verify cleanup.
 2. Verify authenticated behavior across both portals and concurrent scheduling with separate database connections. Existing lessons are not scanned for historical collisions. Shared students, rooms and meeting accounts are outside the current conflict rules.
 3. The separate Student Workspace class picker still has a 500-class limit.
+
+## Project B reporting evidence and live test readiness
+
+The owner supplied all four success flags from the reporting migration. These match the checks for totals, scope, corrected history and fixture rollback. The isolated replay reproduced all four twice. Project B accepted its publishable key and rejected both anonymous attendance calls with permission errors. All 22 smoke checks passed, including the signed-out Manager register and report. Both local portal login pages passed the browser runner's startup checks.
+
+The active environment had no temporary admin binding. No synthetic identities were created or enabled in this session. The 11 offline runner tests include a simulated failure of the M3 journey with verification of account bans and membership suspension.
+
+With the temporary Project B secret available, run `python3 -B scripts/project_b_sessions.py --check` followed by `python3 -B scripts/project_b_sessions.py --m3` from the repository root. Use local builds configured for Project B. The runner provisions two isolated academies and two new synthetic identities. It checks overlapping submissions via concurrent HTTP requests, roster changes, corrected attendance, Student timetable visibility, permissions, academy isolation and logout. It attempts to ban both accounts, rotate their passwords and suspend all memberships in a finally block. Confirm the cleanup message even when a test fails. Synthetic academic records remain in the isolated test academies. Separate database connection stress testing is still outstanding.

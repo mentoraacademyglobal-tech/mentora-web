@@ -94,3 +94,18 @@ test('Signed-out Manager denies attendance reports', async()=>{
   const response=await local(3000,'/api/manager/attendance/report?from=2026-01-01&to=2026-01-31');
   assert.equal(response.status,403);
 });
+
+for (const [rpc,body] of [
+  ['mm_session_attendance',{p_org:fixtureId}],
+  ['mm_attendance_report',{p_org:fixtureId,p_from:'2026-01-01',p_to:'2026-01-01'}]
+]) {
+  test('Project B denies anonymous '+rpc,async()=>{
+    const response=await request(project+'/rest/v1/rpc/'+rpc,{
+      method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify(body)
+    });
+    assert.equal(response.status,401);
+    const error=await response.json();
+    assert.equal(error.code,'42501');
+    assert.match(error.message,new RegExp('permission denied for function '+rpc));
+  });
+}

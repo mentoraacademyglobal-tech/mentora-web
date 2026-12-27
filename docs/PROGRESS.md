@@ -1,5 +1,9 @@
 # M3 academic management in progress
 
+## Authenticated testing preparation
+
+The supplied Project B reporting results match all four migration checks. Isolated replay passed twice, all 22 signed-out checks passed and 11 offline runner tests passed. The [M3 report](M3-ACADEMICS.md) describes the new authenticated test mode. The temporary admin key was absent from the active Cloud environment, so the live journey is pending and no accounts were activated.
+
 ## Attendance reporting
 
 All four supplied timetable and attendance results matched the Project B SQL checks. The [M3 report](M3-ACADEMICS.md) covers the new scoped register history, filters and rate assumptions. The reporting migration passed twice in isolation. Manager build, types, lint, 130 Manager tests, 19 script tests, 20 signed-out smoke checks and synthetic browser checks passed. Hosted report migration, live authenticated verification and concurrent scheduling remain pending. No hosted database writes this session.
