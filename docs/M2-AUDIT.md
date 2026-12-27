@@ -4,15 +4,23 @@ First development checkpoint on `feature/lms-m2-user-management`, based on M1 co
 
 ## Staff safety update
 
-The [Project B migration](../supabase/migrations/20261226000100_staff_membership_safety.sql) addresses the first finding below. It is tested locally and pending hosted application. The access review describes the earlier baseline.
+The [Project B migration](../supabase/migrations/20261226000100_staff_membership_safety.sql) addresses the first finding below. The supplied Project B SQL result confirms all five signatures, authenticated execution and anonymous denial. Live signed-out calls independently returned 401 and SQLSTATE 42501 for each signature. The access review describes the earlier baseline.
 
 - Both RPC signatures enforce the same rules. A staff change updates one active staff row in place or adds one beside family memberships. Parent, student and other academy rows keep their IDs and status. No membership is deleted. Only staff roles are valid targets. Removing staff access or converting a staff member to a student requires a separate workflow.
 - Any suspended or archived membership in the target academy blocks assignment. Multiple staff rows require review. The last eligible super admin cannot be demoted. Pending invitations require a verified identity and an eligible inviter and cannot add a second staff role. A later direct assignment expires the earlier pending invitation.
-- Manager sends the required guard parameter and returns 503 if the overload is absent. It reports conflicts as 409. Older clients remain subject to the baseline risk until the migration reaches Project B.
-- Run only the linked file in the Project B SQL Editor after confirming the four M1 migrations. Record the filename and result in the staging change log. Expect protected_signatures = 5, authenticated_allowed = true and anonymous_denied = true. The SQL Editor does not automatically record CLI migration history. Keep staff writes paused on older clients until verified.
+- Manager sends the required guard parameter and returns 503 if the overload is absent. It reports conflicts as 409.
+- The SQL Editor result verifies privileges. It does not establish function behavior or CLI migration history. Run the entire [rollback check](../supabase/checks/project-b-staff-safety.sql) in Project B to verify synthetic authenticated staff changes, linked parent access, suspension and archive protection. Expect five true values and no errors. The check rolls back synthetic records and does not send email. This is separate from live browser login testing.
 - Run npm test --prefix scripts for the isolated fixture. The private replay additionally checks the real Project B baseline, including has_role and is_guardian_of before and after reassignment. The migration was applied twice in memory. No hosted accounts were changed. Historical lost memberships cannot be inferred or restored by this change.
 
-## Access review
+## Manager academy selection and dashboard
+
+Manager requires an explicit academy for multi-academy staff. A single eligible academy opens directly. Each request validates current active memberships against organisations visible through RLS. A session cookie stores the user and academy. A stale selection requires a fresh choice. A tab whose displayed academy no longer matches the selection is denied. Reload the tab before continuing. The Manager UI now sends its academy with API calls. The header cannot grant permissions.
+
+Dashboard reads and links follow the selected staff role. The original mm_revenue_total() combines all administered academies. Manager no longer calls it. The inventory now covers 57 relations and 24 called routines. The replay separately checks the original 25th routine. No database object was removed. The dashboard sums approved amounts in cents from ID-ordered pages restricted to the selected academy. Large ledgers may need a scoped aggregate, and concurrent changes can affect a multi-page read.
+
+Local Chromium with synthetic responses verified the chooser, teacher and super admin dashboards, and a stale tab rejection. Hosted authenticated verification, Student Portal academy handling, specialist workspace review and end-to-end parent and teacher sessions remain open.
+
+## Original access review
 
 | Area | Existing behavior and changes | Remaining verification |
 | --- | --- | --- |

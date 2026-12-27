@@ -1,8 +1,14 @@
 # M2 in progress
 
-## Staff assignment safeguards
+## Project B verification and Manager academy selection
 
-The [staff safety update](M2-AUDIT.md#staff-safety-update) covers direct changes, verified assignments and pending invitations. All 68 Manager tests and 18 contract tests passed, along with Manager lint, typecheck, build and the private Project B replay. Hosted application and live synthetic verification remain pending. The cloud has publishable access only.
+The user supplied successful Project B grants for all five staff signatures. Live signed-out attempts were denied for each. The isolated restore passed parent, guardian, role-change and suspension checks, including the [rollback-only SQL](../supabase/checks/project-b-staff-safety.sql). Hosted authenticated behavior still needs verification.
+
+Manager now requires an academy choice for multiple memberships, rejects stale tab requests and scopes financial metrics to the selected academy and role. Local checks passed for 81 Manager, 106 Student, 18 script and 14 smoke tests. See the [audit](M2-AUDIT.md) for the browser fixture and next steps.
+
+## Previous staff assignment checkpoint
+
+The [staff safety update](M2-AUDIT.md#staff-safety-update) covers direct changes, verified assignments and pending invitations. All 68 Manager tests and 18 contract tests passed, along with Manager lint, typecheck, build and the private Project B replay. Hosted application was subsequently reported above. Cloud database access is limited to a publishable key.
 
 ## Initial audit
 
