@@ -188,6 +188,14 @@ try {
   const safetyResult = (await db.exec(await check('project-b-staff-safety'))).at(-1).rows[0];
   assert.deepEqual(safetyResult,{staff_assignment:true,parent_and_guardian:true,suspension_blocked:true,archive_blocked:true,fixtures_rolled_back:true});
   console.log('M2 role changes, parent preservation, inactive membership blocks and pending invitations passed');
+  stage = 'academy visibility and specialist permissions';
+  const academyCheck=await check('project-b-academies');
+  const result=(await db.exec(academyCheck)).at(-1).rows;
+  assert.deepEqual(result,[{academy_isolation:true,specialist_roles:5,suspension_blocked:true,fixtures_rolled_back:true}]);
+  for(const sql of [academyCheck,await check('project-b-staff-safety')]){
+    assert.deepEqual((await db.exec(sql.slice(sql.lastIndexOf('\nselect true')))).at(-1).rows,[]);
+  }
+  console.log('Project B academy isolation, five specialist roles, suspension and rollback passed');
   stage = 'staff invitation authority';
   await db.exec('RESET ROLE');
   const owner = crypto.randomUUID();

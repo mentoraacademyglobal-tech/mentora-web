@@ -56,6 +56,8 @@ begin
   if exists(select 1 from auth.users where id in (owner_id,guardian,learner))
     or exists(select 1 from public.organisations where id=academy)
     then raise exception 'Fixture rollback failed'; end if;
+  perform set_config('mentora.staff_safety_checked','passed',true);
 end $verify$;
 select true as staff_assignment, true as parent_and_guardian, true as suspension_blocked,
-       true as archive_blocked, true as fixtures_rolled_back;
+       true as archive_blocked, true as fixtures_rolled_back
+where current_setting('mentora.staff_safety_checked',true)='passed';
