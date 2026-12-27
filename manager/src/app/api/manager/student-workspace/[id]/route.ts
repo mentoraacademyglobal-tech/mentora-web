@@ -1,3 +1,4 @@
+import {changeEnrolment,createEnrolment} from '@/lib/enrolments';
 import {canAccess} from '@/lib/permissions';
 import {NextRequest,NextResponse} from 'next/server';
 import {z} from 'zod';
@@ -120,7 +121,7 @@ export async function GET(_request: NextRequest, {params}: {params: Promise<{id:
   const [profileRes, enrolRes, classRes, regRes] = await Promise.all([
     sb.from('profiles').select('id, full_name, email, phone, created_at').eq('id', id).maybeSingle(),
     sb.from('enrolments').select('id, class_id, status, started_on, ended_on').eq('student_id', id).eq('organisation_id', org).order('started_on', {ascending: false}),
-    sb.from('classes').select('id, name, term').eq('organisation_id', org).order('name').limit(500),
+    sb.from('classes').select('id, name, term, status').eq('organisation_id', org).order('name').limit(500),
     sb.from('student_registration_details')
       .select('first_name, last_name, date_of_birth, gender, district, grade, medium, school, guardian_phone, address, referral, created_at')
       .eq('organisation_id', org)
@@ -299,60 +300,11 @@ export async function POST(request: NextRequest, {params}: {params: Promise<{id:
     return NextResponse.json({registration: data, message: 'Registration details updated successfully.'});
   }
 
-  // 3. Enroll in class
   if (body.action === 'enroll') {
-    const {data: klass, error: classErr} = await sb
-      .from('classes')
-      .select('id')
-      .eq('id', body.class_id)
-      .eq('organisation_id', org)
-      .maybeSingle();
-
-    if (classErr || !klass) return NextResponse.json({error: 'Choose a class in your academy'}, {status: 400});
-
-    const {data: existing, error: existingErr} = await sb
-      .from('enrolments')
-      .select('id, status')
-      .eq('organisation_id', org)
-      .eq('student_id', id)
-      .eq('class_id', body.class_id)
-      .maybeSingle();
-
-    if (existingErr) return NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: 400});
-    if (existing?.status === 'active') return NextResponse.json({message: 'Student is already enrolled.'});
-
-    const result = existing
-      ? await sb.from('enrolments').update({status: 'active', ended_on: null}).eq('id', existing.id).eq('organisation_id', org).eq('student_id', id).select('id').single()
-      : await sb.from('enrolments').insert({organisation_id: org, student_id: id, class_id: body.class_id, status: 'active'}).select('id').single();
-
-    return result.error
-      ? NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: 400})
-      : NextResponse.json({enrolment: result.data, message: 'Student enrolled successfully.'}, {status: existing ? 200 : 201});
+    return createEnrolment(sb,org,{student_id:id,class_id:body.class_id},true);
   }
-
-  // 4. Set enrolment status (pause, reactivate, leave)
   if (body.action === 'set_status') {
-    const {data: existing, error: lookupError} = await sb
-      .from('enrolments')
-      .select('id, class_id, status')
-      .eq('id', body.enrolment_id)
-      .eq('student_id', id)
-      .eq('organisation_id', org)
-      .maybeSingle();
-
-    if (lookupError || !existing) return NextResponse.json({error: 'Enrolment not found'}, {status: 404});
-    if (existing.status === body.status) return NextResponse.json({message: 'No change needed.'});
-
-    const {data, error} = await sb
-      .from('enrolments')
-      .update({status: body.status, ended_on: body.status === 'left' ? new Date().toISOString().slice(0, 10) : null})
-      .eq('id', existing.id)
-      .eq('organisation_id', org)
-      .eq('student_id', id)
-      .select('id, status')
-      .single();
-
-    return error ? NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: 400}) : NextResponse.json({enrolment: data, message: `Enrolment set to ${body.status}.`});
+    return changeEnrolment(sb,org,body.enrolment_id,body.status,id);
   }
 
   // 5. Account status change (active, suspended, archived)

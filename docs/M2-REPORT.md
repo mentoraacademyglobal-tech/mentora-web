@@ -24,4 +24,4 @@ The renewal test verifies the original Manager session. Existing access tokens c
 
 Cloud revision 22 · Synthetic run `m2-92a184d2d2d25b8f` · Branch `feature/lms-m2-user-management` · [Portal code 7164974](https://github.com/mentoraacademyglobal-tech/mentora-web/commit/71649747df280c96438f7928dd74d494f47f98f4) · [Three CI jobs passed](https://github.com/mentoraacademyglobal-tech/mentora-web/actions/runs/52062932969)
 
-**Owner action** — Revoke the temporary Project B key, remove `mentora_m2_temporary` from Cloud Secrets and republish the environment. The synthetic records remain disabled for audit.
+**Cleanup update** — The owner reported revoking the temporary Project B key. Cloud revision 23 and the draft have no admin binding. The preflight confirmed the key was unavailable. The previous live run verified that both synthetic accounts were disabled.

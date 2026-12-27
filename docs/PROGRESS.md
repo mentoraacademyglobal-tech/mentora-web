@@ -1,8 +1,18 @@
+# M3 academic management in progress
+
+## Manual enrolment safeguards
+
+On `feature/lms-m3-academic-management`, shared Manager enrolment checks prevent silent reactivation and reject ineligible students and classes. Manager lint, type checks, build, 105 tests, 18 signed-out smoke checks and the isolated Project B replay passed. The [M3 checkpoint](M3-ACADEMICS.md) records scope, limitations and follow-up work. No hosted writes.
+
+## M2 cleanup
+
+Cloud revision 23 matches the latest publication. Both the draft and runtime have zero admin bindings and the preflight confirmed that no temporary key is available. The owner reported revocation in Supabase. The removed key was unavailable for independent retesting. The preceding run verified two bans and four suspended memberships.
+
 # M2 staging verification passed
 
 ## Final live verification
 
-The [M2 report](M2-REPORT.md) records the completed Project B checks on Cloud revision 22. Both academy heartbeats succeeded, stale access was denied and Manager refresh was rejected before cleanup. Independent reads confirmed two timestamped presence rows, two banned accounts and four suspended memberships. The temporary key and Cloud binding still require owner removal.
+The [M2 report](M2-REPORT.md) records the completed Project B checks on Cloud revision 22. Both academy heartbeats succeeded, stale access was denied and Manager refresh was rejected before cleanup. Independent reads confirmed two timestamped presence rows, two banned accounts and four suspended memberships. See the cleanup entry above for the subsequent removal.
 
 ## Earlier checkpoints
 

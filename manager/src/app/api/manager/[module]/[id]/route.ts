@@ -1,3 +1,4 @@
+import {changeEnrolment} from '@/lib/enrolments';
 import {canReviewPayment} from '@/lib/permissions';
 import {staffAssignmentError} from '@/lib/staffAssignment';
 import {validateReferences} from '@/lib/references';
@@ -58,6 +59,7 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{mo
   try {
     const fields = parseFields(ctx.module, rawJson);
 
+    if(module==='enrollments')return changeEnrolment(ctx.auth.supabase,ctx.auth.organisationId!,id,fields.status);
     const referenceError=await validateReferences(ctx.auth.supabase,ctx.auth.organisationId!,ctx.module,fields);
     if(referenceError)return NextResponse.json({error:referenceError},{status:400});
 
@@ -184,11 +186,6 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{mo
       if (new Date(String(merged.ends_at)) <= new Date(String(merged.starts_at))) {
         return NextResponse.json({error: 'Lesson end must follow lesson start'}, {status: 400});
       }
-    }
-
-    if (module === 'enrollments') {
-      delete fields.student_id;
-      delete fields.class_id;
     }
 
     const {data: existing, error: lookupError} = await ctx.auth.supabase

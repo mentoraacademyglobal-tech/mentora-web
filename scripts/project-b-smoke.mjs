@@ -73,3 +73,18 @@ for (const [rpc, args] of [
     assert.match(error.message,new RegExp('permission denied for function '+rpc));
   });
 }
+
+const fixtureId='11111111-1111-4111-8111-111111111111';
+for (const [method,path,body] of [
+  ['POST','enrollments',{student_id:fixtureId,class_id:fixtureId}],
+  ['PATCH','enrollments/'+fixtureId,{status:'active'}],
+  ['POST','student-workspace/'+fixtureId,{action:'enroll',class_id:fixtureId}],
+  ['POST','student-workspace/'+fixtureId,{action:'set_status',enrolment_id:fixtureId,status:'active'}]
+]) {
+  test('Signed-out Manager denies '+method+' '+(body.action || path),async()=>{
+    const response=await request('http://127.0.0.1:3000/api/manager/'+path,{
+      method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+    });
+    assert.equal(response.status,403);
+  });
+}

@@ -1,3 +1,4 @@
+import {createEnrolment} from '@/lib/enrolments';
 import {staffAssignmentError} from '@/lib/staffAssignment';
 import {STAFF_ROLES, MEMBERSHIP_STATUSES} from '@/lib/permissions';
 import {validateReferences} from '@/lib/references';
@@ -97,6 +98,7 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{module:
  let fields:Record<string,unknown>;
  try{fields=parseFields(ctx.module,await request.json(),true);}
  catch(e){return NextResponse.json({error:e instanceof Error?e.message:'Invalid fields'},{status:400});}
+ if(module==='enrollments')return createEnrolment(ctx.auth.supabase,ctx.auth.organisationId!,fields);
  const referenceError=await validateReferences(ctx.auth.supabase,ctx.auth.organisationId!,ctx.module,fields);
  if(referenceError)return NextResponse.json({error:referenceError},{status:400});
  const orgId=ctx.auth.organisationId!;
@@ -178,13 +180,6 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{module:
      .eq('organisation_id',orgId).eq('id',createdId).single();
    if(readError)return failed(readError);
    return NextResponse.json(created,{status:201});
- }
- if(module==='enrollments'){
-   if(!z.string().uuid().safeParse(fields.student_id).success||!z.string().uuid().safeParse(fields.class_id).success)return NextResponse.json({error:'Student and class must be selected'},{status:400});
-   const {data:student}=await ctx.auth.supabase.from('memberships').select('id').eq('user_id',String(fields.student_id)).eq('organisation_id',orgId).eq('role','student').maybeSingle();
-   const {data:cls}=await ctx.auth.supabase.from('classes').select('id').eq('id',String(fields.class_id)).eq('organisation_id',orgId).maybeSingle();
-   if(!student||!cls)return NextResponse.json({error:'Student and class must belong to this academy'},{status:400});
-   fields={student_id:fields.student_id,class_id:fields.class_id,status:fields.status||'active'};
  }
  if(module==='lessons'){
    if(!fields.title||!fields.class_id||!fields.starts_at||!fields.ends_at)return NextResponse.json({error:'Title, class and times are required'},{status:400});

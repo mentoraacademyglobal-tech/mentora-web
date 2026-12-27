@@ -66,6 +66,7 @@ type Enrolment = {
 };
 
 type Klass = {
+  status: string;
   id: string;
   name: string;
   term: string | null;
@@ -339,7 +340,10 @@ export default function StudentWorkspace({id}: {id: string}) {
   }
 
   if(limited)return <SpecialistView record={limited}/>;
-  const takenClassIds = new Set(data?.enrolments.filter(e => e.status === 'active').map(e => e.class_id) ?? []);
+  const takenClassIds = new Set(data?.enrolments.map(e => e.class_id) ?? []);
+  const closedClasses = new Set(data?.classes.filter(c => !['active','published'].includes(c.status)).map(c => c.id));
+  const availableClasses = data?.classes.filter(c => !closedClasses.has(c.id) && !takenClassIds.has(c.id)) ?? [];
+  const activeStudent = data?.membership?.status === 'active';
 
   const tabs: {id: TabKey; label: string; count?: number}[] = [
     {id: 'overview', label: 'Overview'},
@@ -699,7 +703,7 @@ export default function StudentWorkspace({id}: {id: string}) {
                             <td><b>{e.class_name}</b></td>
                             <td><span className={`badge ${e.status}`}>{e.status}</span></td>
                             <td>{e.started_on}</td>
-                            <td>{e.ended_on || 'Current'}</td>
+                            <td>{e.ended_on || '—'}</td>
                           </tr>
                         ))
                       )}
@@ -805,7 +809,9 @@ export default function StudentWorkspace({id}: {id: string}) {
                 <p>Enrolling a student unlocks class lessons, timetable entries and study materials in their portal.</p>
               </div>
 
-              <form
+              {!activeStudent && <p role="status">An active student membership is required to enrol or reactivate.</p>}
+              {activeStudent && availableClasses.length===0 && <p role="status">No new classes available. Review existing enrolments below.</p>}
+              {activeStudent && availableClasses.length>0 && <form
                 className="sw-enroll"
                 onSubmit={e => {
                   e.preventDefault();
@@ -816,7 +822,7 @@ export default function StudentWorkspace({id}: {id: string}) {
                 }}
               >
                 <div className="form-field">
-                  <label htmlFor="sw-class-select">Select a class to enroll</label>
+                  <label htmlFor="sw-class-select">Select a class</label>
                   <select
                     id="sw-class-select"
                     required
@@ -824,9 +830,7 @@ export default function StudentWorkspace({id}: {id: string}) {
                     onChange={e => setEnrollClassId(e.target.value)}
                   >
                     <option value="">Choose a class from your academy…</option>
-                    {data.classes
-                      .filter(c => !takenClassIds.has(c.id))
-                      .map(c => (
+                    {availableClasses.map(c => (
                         <option key={c.id} value={c.id}>
                           {c.name}{c.term ? ` (${c.term})` : ''}
                         </option>
@@ -834,9 +838,9 @@ export default function StudentWorkspace({id}: {id: string}) {
                   </select>
                 </div>
                 <button type="submit" className="btn btn-primary" disabled={saving || !enrollClassId}>
-                  Enroll Student
+                  Enrol student
                 </button>
-              </form>
+              </form>}
 
               <div className="table-overflow">
                 <table className="data-table">
@@ -858,13 +862,14 @@ export default function StudentWorkspace({id}: {id: string}) {
                           <td><b>{e.class_name}</b></td>
                           <td><span className={`badge ${e.status}`}>{e.status}</span></td>
                           <td>{e.started_on}</td>
-                          <td>{e.ended_on || 'Active'}</td>
+                          <td>{e.ended_on || '—'}</td>
                           <td>
                             <div className="sw-row-actions">
-                              {e.status !== 'active' && (
+                              {e.status !== 'active' && closedClasses.has(e.class_id) && <span>Class unavailable</span>}
+                              {e.status !== 'active' && !closedClasses.has(e.class_id) && (
                                 <button
                                   className="btn btn-outline btn-small"
-                                  disabled={saving}
+                                  disabled={saving || !activeStudent}
                                   onClick={() => void act({action: 'set_status', enrolment_id: e.id, status: 'active'}, 'Enrolment reactivated.')}
                                 >
                                   Reactivate

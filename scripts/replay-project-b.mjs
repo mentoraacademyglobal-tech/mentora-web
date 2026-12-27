@@ -270,6 +270,41 @@ try {
   await guardianAccess();
   console.log('Verified guardian link and active parent role retained after staff role change');
   console.log('Staff invitation authority, verified acceptance and single audit entry on retry passed');
+  stage = 'M3 enrolment lifecycle';
+  const course=rows.enrolments[0].class_id;
+  await db.exec('BEGIN');
+  try {
+    const access=async expected=>{
+      await signIn(student);
+      const [row]=await query('select public.is_enrolled($1) as allowed',[course]);
+      await db.exec('RESET ROLE');
+      assert.equal(row.allowed,expected);
+    };
+    const change=async(actor,status,expected)=>{
+      await signIn(actor);
+      const result=await query(`update public.enrolments set status=$1,
+        ended_on=case when $1='left' then current_date else null end
+        where organisation_id=$2 and class_id=$3 and student_id=$4
+        returning status,ended_on is not null as ended`,[status,org,course,student]);
+      await db.exec('RESET ROLE');
+      assert.deepEqual(result,expected ? [{status,ended:status==='left'}] : []);
+    };
+    // The earlier storage test suspended the restored learner.
+    await access(false);
+    await query("update public.memberships set status='active' where organisation_id=$1 and user_id=$2 and role='student'",[org,student]);
+    await access(true);
+    await change(student,'left',false);
+    await change(invited,'paused',false);
+    await change(admin,'paused',true);
+    await access(false);
+    await change(admin,'active',true);
+    await access(true);
+    await change(admin,'left',true);
+    await access(false);
+    await change(admin,'active',true);
+    await access(true);
+  } finally { await db.exec('ROLLBACK'); }
+  console.log('M3 enrolment access, role restrictions, pause, departure and reactivation passed');
 } catch (e) {
   console.error('Failed at',stage,e.code,e.position,e.code==='ERR_ASSERTION' ? e.stack.split('\n').at(-1) : e.message.slice(0,110));
   process.exitCode = 1;
