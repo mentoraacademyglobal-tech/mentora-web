@@ -87,8 +87,8 @@ try {
     id:crypto.randomUUID(),exam_id:exam.id};
   await query('INSERT INTO mm_exams SELECT * FROM jsonb_populate_record(NULL::mm_exams,$1)',[JSON.stringify(exam)]);
   await query('INSERT INTO mm_exam_questions SELECT * FROM jsonb_populate_record(NULL::mm_exam_questions,$1)',[JSON.stringify(item)]);
-  const signIn = async () => {
-    await query("SELECT set_config('request.jwt.claim.sub',$1,false)",[student]);
+  const signIn = async (actor = student) => {
+    await query("SELECT set_config('request.jwt.claim.sub',$1,false)",[actor]);
     await db.exec('SET ROLE authenticated');
   };
   const begin = async () => (await query('SELECT mm_begin_exam($1) AS paper',[exam.id]))[0].paper;
@@ -177,6 +177,43 @@ try {
   stage = 'suspended Storage access';
   assert.equal(await visible(),0);
   console.log('Storage visibility, authenticated grants, private paper resume, grade/retry, quota, recording and suspension passed');
+
+  stage = 'staff invitation authority';
+  await db.exec('RESET ROLE');
+  const owner = crypto.randomUUID();
+  const admin = crypto.randomUUID();
+  const invited = crypto.randomUUID();
+  const email = 'teacher@example.invalid';
+  await query(`INSERT INTO auth.users(id,email,email_confirmed_at) VALUES
+    ($1,'owner@example.invalid',now()),($2,'admin@example.invalid',now())`,[owner,admin]);
+  await query(`INSERT INTO memberships(organisation_id,user_id,role) VALUES
+    ($1,$2,'super_admin'),($1,$3,'admin')`,[org,owner,admin]);
+  const invite = target => query('SELECT mm_invite_staff($1,$2,$3,$4) AS result',
+    [email,'teacher','Example',target]);
+  await signIn(admin);
+  await assert.rejects(invite(org),{code:'42501'});
+  await db.exec('RESET ROLE');
+  await signIn(owner);
+  await assert.rejects(invite(crypto.randomUUID()),{code:'42501'});
+  assert.equal((await invite(org))[0].result.action,'pending_verified_email');
+
+  stage = 'staff invitation verification and retry';
+  await db.exec('RESET ROLE');
+  await query('INSERT INTO auth.users(id,email) VALUES ($1,$2)',[invited,email]);
+  const accept = async () => {
+    await signIn(invited);
+    await query('SELECT mm_accept_staff_invitations()');
+    await db.exec('RESET ROLE');
+    return query('SELECT role,status FROM memberships WHERE user_id=$1 AND organisation_id=$2',[invited,org]);
+  };
+  assert.deepEqual(await accept(),[]);
+  await query('UPDATE auth.users SET email_confirmed_at=now() WHERE id=$1',[invited]);
+  for (let retry=0;retry<2;retry++) {
+    assert.deepEqual(await accept(),[{role:'teacher',status:'active'}]);
+  }
+  assert.equal((await query(`SELECT id FROM mm_audit_logs WHERE actor_id=$1 AND organisation_id=$2
+    AND action='staff_invitation_accepted'`,[invited,org])).length,1);
+  console.log('Staff invitation authority, verified acceptance and single audit entry on retry passed');
 } catch (e) {
   console.error('Failed at',stage,e.code,e.position,e.code==='ERR_ASSERTION' ? e.stack.split('\n').at(-1) : e.message.slice(0,110));
   process.exitCode = 1;
