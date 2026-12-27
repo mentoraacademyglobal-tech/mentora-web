@@ -1,5 +1,9 @@
 # M3 academic management in progress
 
+## Database enrolment safeguards
+
+The [M3 checkpoint](M3-ACADEMICS.md) documents the migration, payment and invitation behavior, portal conflict messages and staging handoff. The isolated Project B replay and CI database fixture each passed two applications with synthetic rollback. Both portal builds and lint passed alongside 107 Manager, 127 Student, 19 script and 18 signed-out smoke tests. Hosted migration and authenticated verification remain pending. No Project B SQL connection was available.
+
 ## Manual enrolment safeguards
 
 On `feature/lms-m3-academic-management`, shared Manager enrolment checks prevent silent reactivation and reject ineligible students and classes. Manager lint, type checks, build, 105 tests, 18 signed-out smoke checks and the isolated Project B replay passed. The [M3 checkpoint](M3-ACADEMICS.md) records scope, limitations and follow-up work. No hosted writes.

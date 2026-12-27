@@ -6,6 +6,12 @@ const statusSchema=z.enum(['active','paused','left']);
 type Status=z.infer<typeof statusSchema>;
 const error=(message:string,status=400)=>NextResponse.json({error:message},{status});
 
+export function enrolmentConflict(code?:string) {
+  if(code==='M3001')return error('Check the student membership and class availability in this academy.',409);
+  if(code==='M3002')return error('The enrolment is paused or ended. Ask an administrator to review it before retrying approval.',409);
+  return null;
+}
+
 function dates(status:Status) {
   return {status,ended_on:status==='left' ? new Date().toISOString().slice(0,10) : null};
 }
@@ -36,7 +42,7 @@ export async function createEnrolment(db:SupabaseClient,org:string,fields:Record
   const result=await db.from('enrolments').insert({organisation_id:org,student_id,class_id,...dates(status)})
     .select().single();
   if(result.error?.code==='23505')return error('This enrolment already exists. Review its status before reactivating it.',409);
-  if(result.error)return error('Unable to create the enrolment.');
+  if(result.error)return enrolmentConflict(result.error.code) ?? error('Unable to create the enrolment.');
   return NextResponse.json(workspace ? {enrolment:{id:result.data.id},message:'Student enrolled successfully.'} : result.data,{status:201});
 }
 
@@ -57,7 +63,7 @@ export async function changeEnrolment(db:SupabaseClient,org:string,id:string,val
   const result=await db.from('enrolments').update(dates(status))
     .eq('organisation_id',org).eq('id',id).eq('student_id',row.student_id)
     .eq('class_id',row.class_id).eq('status',row.status).select().maybeSingle();
-  if(result.error)return error('Unable to update the enrolment.');
+  if(result.error)return enrolmentConflict(result.error.code) ?? error('Unable to update the enrolment.');
   if(!result.data)return error('The enrolment changed. Refresh before trying again.',409);
   return NextResponse.json(student ? {enrolment:{id,status},message:'Enrolment set to '+status+'.'} : result.data);
 }

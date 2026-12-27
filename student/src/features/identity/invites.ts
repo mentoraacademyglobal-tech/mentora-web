@@ -11,6 +11,9 @@ export async function redeemInvite(
 
   const { error } = await supabase.rpc("redeem_invite", { p_code: cleaned });
   if (error) {
+    if (error.code === 'M3001' || error.code === 'M3002') {
+      return { error: 'Your enrolment needs academy review. This attempt did not use the invite code.' };
+    }
     const known = FRIENDLY.some((text) => error.message.includes(text));
     return { error: known ? error.message : "We could not use that code. Check it and try again." };
   }

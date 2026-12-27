@@ -1,4 +1,4 @@
-import {changeEnrolment} from '@/lib/enrolments';
+import {changeEnrolment,enrolmentConflict} from '@/lib/enrolments';
 import {canReviewPayment} from '@/lib/permissions';
 import {staffAssignmentError} from '@/lib/staffAssignment';
 import {validateReferences} from '@/lib/references';
@@ -48,6 +48,8 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{mo
       p_module: module, p_record_id: id, p_decision: decisions[payload.data.status],
       p_reason: payload.data.reason || payload.data.rejection_reason || '',
     });
+    const conflict=enrolmentConflict(error?.code);
+    if(conflict)return conflict;
     return error ? NextResponse.json({error: 'Unable to complete this request. Please check your access and try again.'}, {status: error.code === '42501' ? 403 : 400}) : NextResponse.json({success: true, result: data});
   }
 

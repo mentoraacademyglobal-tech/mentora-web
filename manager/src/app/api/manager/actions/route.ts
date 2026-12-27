@@ -1,3 +1,4 @@
+import {enrolmentConflict} from '@/lib/enrolments';
 import {moduleBySlug} from '@/lib/modules';
 import {NextResponse} from 'next/server';
 import {requireManager} from '@/lib/supabase';
@@ -25,5 +26,7 @@ export async function POST(request:Request){
  if(!['approve','reject'].includes(action))return NextResponse.json({error:'Invalid action'},{status:400});
  if(action==='reject'&&!details?.trim())return NextResponse.json({error:'Rejection reason required'},{status:400});
  const {data,error}=await auth.supabase.rpc('mm_review_purchase',{p_module:module,p_record_id:id,p_decision:action,p_reason:details||''});
+ const conflict=enrolmentConflict(error?.code);
+ if(conflict)return conflict;
  return error?NextResponse.json({error:'Unable to complete this request. Please check your access and try again.'},{status:400}):NextResponse.json({result:data});
 }

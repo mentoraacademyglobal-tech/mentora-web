@@ -270,6 +270,17 @@ try {
   await guardianAccess();
   console.log('Verified guardian link and active parent role retained after staff role change');
   console.log('Staff invitation authority, verified acceptance and single audit entry on retry passed');
+  stage = 'M3 enrolment safeguards';
+  const guardSql=await readFile(new URL('../supabase/migrations/20261227000100_enrolment_safeguards.sql',import.meta.url),'utf8');
+  const enrolmentData=()=>Promise.all(['enrolments','memberships','mm_invoices','invite_codes','mm_invite_redemptions','mm_audit_logs']
+    .map(table=>query('select * from public.'+table+' order by 1,2')));
+  const beforeGuard=await enrolmentData();
+  for(let i=0;i<2;i++){
+    const checks=(await db.exec(guardSql)).at(-2).rows;
+    assert.deepEqual(checks,[{enrolment_safeguards:true,payment_approval_and_refund:true,invitation_redemption:true,fixtures_rolled_back:true}]);
+    assert.deepEqual(await enrolmentData(),beforeGuard);
+  }
+  console.log('M3 payment, refund, invitation, rollback and repeat migration passed');
   stage = 'M3 enrolment lifecycle';
   const course=rows.enrolments[0].class_id;
   await db.exec('BEGIN');

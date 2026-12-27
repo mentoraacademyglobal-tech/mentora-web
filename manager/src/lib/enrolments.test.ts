@@ -92,3 +92,21 @@ it.each(['teacher','academic_admin','finance_admin'])('keeps %s out of enrolment
   expect((await action({action:'enroll',class_id:course})).status).toBe(403);
   expect(calls).toHaveLength(0);
 });
+
+it.each(['M3001','M3002'])('returns a safe conflict for both payment approval routes on %s',async code=>{
+  const {POST:review}=await import('@/app/api/manager/actions/route');
+  const db={
+    rpc:vi.fn().mockResolvedValue({error:{code,message:'private error'}}),
+    from:()=>({select(){return this;},eq(){return this;},maybeSingle:async()=>({data:{id}})})
+  };
+  manager.mockResolvedValue({authorized:true,role:'finance_admin',organisationId:org,supabase:db});
+  const results=[
+    await review(request({module:'invoices',action:'approve',id})),
+    await PATCH(request({status:'approved'}),{params:Promise.resolve({module:'invoices',id})})
+  ];
+  for(const response of results){
+    expect(response.status).toBe(409);
+    expect(await response.text()).not.toContain('private error');
+  }
+  expect(db.rpc).toHaveBeenCalledTimes(2);
+});
