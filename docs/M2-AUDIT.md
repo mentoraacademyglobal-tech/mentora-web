@@ -1,6 +1,6 @@
 # M2 user management, authentication and role permissions
 
-First development checkpoint on `feature/lms-m2-user-management`, based on M1 commit `67f2c81`. M2 remains open. No hosted schema change, account activation, email or deployment was needed.
+The [final M2 report](M2-REPORT.md) records successful Project B staging verification. The checkpoint notes below preserve earlier findings and their original evidence limits.
 
 ## Student academies and specialist access
 
@@ -18,7 +18,7 @@ The private restore reproduced both results. Reapplying the migration preserved 
 
 #### Opt-in authenticated run
 
-The authenticated browser journey passed on Project B. See the [live results and remaining observations](PROGRESS.md#project-b-authenticated-browser-checkpoint). For Cloud Chromium, trust the environment proxy CA in a temporary browser profile and retain TLS verification.
+The authenticated browser journey passed on Project B. See the [live results and remaining observations](M2-REPORT.md). For Cloud Chromium, trust the environment proxy CA in a temporary browser profile and retain TLS verification.
 
 - Run `python3 -B scripts/test_project_b_sessions.py` for offline safety checks. These use an in-memory admin double.
 - For the live run, build both apps with Project B public settings only, with demo mode disabled. The runner needs Node, Python Playwright and Chromium at /usr/bin/chromium. Provide a fresh temporary Project B secret through Cloud secrets as `MENTORA_PROJECT_B_ADMIN_KEY` or `mentora_m2_temporary`, with only one binding present. Never set a public variable for it.

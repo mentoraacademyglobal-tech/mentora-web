@@ -1,8 +1,10 @@
-# M2 in progress
+# M2 staging verification passed
 
-## Verification report
+## Final live verification
 
-The [M2 report](M2-REPORT.md) separates the earlier live results from the latest signed-out checks and isolated replay. The new authenticated run stopped before any account changes because the active environment still lacks the temporary binding.
+The [M2 report](M2-REPORT.md) records the completed Project B checks on Cloud revision 22. Both academy heartbeats succeeded, stale access was denied and Manager refresh was rejected before cleanup. Independent reads confirmed two timestamped presence rows, two banned accounts and four suspended memberships. The temporary key and Cloud binding still require owner removal.
+
+## Earlier checkpoints
 
 ## Hosted presence migration and previous session cleanup
 

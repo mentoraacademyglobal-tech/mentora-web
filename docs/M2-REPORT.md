@@ -2,26 +2,26 @@
 
 **Mentora Academy · User management, authentication and role permissions**
 
-**Status — Open for two live checks.** Project B staging only. The portal code under review is [7164974](https://github.com/mentoraacademyglobal-tech/mentora-web/commit/71649747df280c96438f7928dd74d494f47f98f4) on `feature/lms-m2-user-management`. [All three GitHub Actions jobs passed](https://github.com/mentoraacademyglobal-tech/mentora-web/actions/runs/52062932969). No merge or production deployment occurred.
+**Passed · Project B staging** — Both outstanding live checks passed on 27 December 2026 UTC. The Student and Manager portals ran locally in Chromium against hosted Project B. No production deployment, main merge or Project A access occurred.
 
-## Evidence by area
+## Live acceptance results
 
-| Area | Result | Evidence and limits |
+| Check | Result | Evidence |
 |---|---|---|
-| Staff changes and parent access | Passed scoped checks | Project B SQL results and isolated replay covered staff assignment, parent and guardian retention, suspension, archive protection and fixture rollback. |
-| Academy selection and permissions | Passed earlier live run | Both portals switched academies. Separate wallet histories and stale Student tab denial passed. Academic, finance, inventory, content and teacher roles each passed an allowed request and two denials. Manager suspension and restoration passed. |
-| Student presence | Database checks passed, live browser check pending | Project B reported the academy index and correct execution privileges. The signed-out request returned HTTP 401 and SQLSTATE 42501. The isolated replay applied the migration twice and verified separate rows, updates, Manager visibility, suspension, unauthorized requests and rollback. |
-| Manager logout | Local tests passed, live revocation pending | The updated server action waits for Supabase global sign-out. Six SDK tests used simulated HTTP responses. The previous browser run protected the dashboard, but its logout request was interrupted and the audit query found no matching event. |
-| Account cleanup | Confirmed for the prior run | Project B SQL reported two of two users banned, four of four memberships suspended, zero sessions and zero unrevoked refresh tokens. Cleanup could have removed sessions independently of logout. |
+| Student presence | Passed | Heartbeats returned HTTP 200 in both selected academies. A stale tab returned 403. A separate database read found exactly two timestamped records, one per academy. |
+| Manager logout | Passed | The protected dashboard redirected to login. Supabase rejected renewal of the original Manager session **before** administrative cleanup. The test required a missing session or refresh token response. |
+| Academy isolation | Passed | Both portals switched academies. The second Student academy had no transactions from the first. A stale settings request returned 403. |
+| Staff permissions | Passed | Academic, finance, inventory and content specialists and a teacher each passed an allowed request, a restricted module denial and an admin denial. Suspension blocked the Manager dashboard. Explicit restoration restored access. |
+| Account cleanup | Passed | Student logout also protected the dashboard. The runner rotated both synthetic passwords, banned both users and suspended four memberships. Independent Auth and database reads confirmed both bans and all four suspensions. |
 
-## Current verification attempt
+## Supporting evidence and scope
 
-The Project B preflight stopped before fixture creation. Cloud revision 21 and its draft showed no temporary admin binding. No synthetic accounts were created or enabled. The signed-out smoke suite passed 14 checks. Focused reruns passed 19 Student tests, six Manager logout tests and nine runner safety tests. The isolated Project B restore and migration checks passed. These focused tests overlap the full suite.
+Project B SQL results and isolated replay covered staff assignment, parent and guardian retention, suspension, archive protection, wallet separation and rollback. The anonymous heartbeat returned HTTP 401 and SQLSTATE 42501. Both builds and lint passed. The prior suite passed 125 Student, 95 Manager, 18 contract, 9 runner and 14 signed-out checks.
 
-## Remaining acceptance checks
+The renewal test verifies the original Manager session. Existing access tokens can remain valid until expiry. The earlier SQL counts of zero sessions and zero unrevoked refresh tokens apply only to the previous run. Password recovery, a separate parent browser journey and exhaustive permission coverage were outside this run.
 
-1. With a temporary Project B credential bound only to the staging hostname, run the authenticated journey against local portal builds. Verify HTTP 200 for a heartbeat in each selected academy and HTTP 403 from the stale tab.
-2. Log out of Manager, verify the dashboard returns to login and confirm Supabase refuses renewal of the original synthetic session **before** administrative cleanup. A generic network or authorization error is insufficient. Existing access tokens can remain valid until expiry.
-3. Rotate synthetic passwords, ban both users, suspend their four memberships and independently read back their state. Then revoke the temporary key and remove its Cloud binding.
+## Traceability and handoff
 
-This report covers the tested M2 flows. Password recovery, separate end-to-end parent journeys and exhaustive permission coverage remain outside this verification run.
+Cloud revision 22 · Synthetic run `m2-92a184d2d2d25b8f` · Branch `feature/lms-m2-user-management` · [Portal code 7164974](https://github.com/mentoraacademyglobal-tech/mentora-web/commit/71649747df280c96438f7928dd74d494f47f98f4) · [Three CI jobs passed](https://github.com/mentoraacademyglobal-tech/mentora-web/actions/runs/52062932969)
+
+**Owner action** — Revoke the temporary Project B key, remove `mentora_m2_temporary` from Cloud Secrets and republish the environment. The synthetic records remain disabled for audit.
