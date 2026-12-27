@@ -56,3 +56,20 @@ for (const page of ['dashboard', 'messages', 'profile']) {
     assert.equal(r.headers.get('location'), '/login?next=%2F' + page);
   });
 }
+
+for (const [rpc, args] of [
+  ['mm_update_staff_role',{p_user_id:null,p_role:null,p_org:null}],
+  ['mm_invite_staff',{p_email:null,p_role:null,p_name:null,p_org:null}],
+  ['mm_accept_staff_invitations',{}]
+]) {
+  const variants=rpc==='mm_accept_staff_invitations'?[args]:[args,{...args,p_preserve_memberships:true}];
+  for(const body of variants) test('Project B denies anonymous '+rpc+' with '+Object.keys(body).length+' arguments', async()=>{
+    const response=await request(project+'/rest/v1/rpc/'+rpc,{
+      method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify(body)
+    });
+    assert.equal(response.status,401);
+    const error=await response.json();
+    assert.equal(error.code,'42501');
+    assert.match(error.message,new RegExp('permission denied for function '+rpc));
+  });
+}

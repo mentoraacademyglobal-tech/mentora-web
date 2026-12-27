@@ -182,6 +182,9 @@ try {
   stage = 'M2 staff membership safety';
   await db.exec('RESET ROLE');
   await verifyStaffSafety(db);
+  stage = 'Project B rollback-only staff verification';
+  const safetyResult = (await db.exec(await check('project-b-staff-safety'))).at(-1).rows[0];
+  assert.deepEqual(safetyResult,{staff_assignment:true,parent_and_guardian:true,suspension_blocked:true,archive_blocked:true,fixtures_rolled_back:true});
   console.log('M2 role changes, parent preservation, inactive membership blocks and pending invitations passed');
   stage = 'staff invitation authority';
   await db.exec('RESET ROLE');
