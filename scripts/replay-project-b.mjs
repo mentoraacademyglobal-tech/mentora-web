@@ -1,3 +1,4 @@
+import {verifyStaffSafety} from './staff-safety.mjs';
 // Offline only. Verify every migration before executing any SQL in fresh in-memory PostgreSQL.
 import { PGlite } from '@electric-sql/pglite';
 import { readFile } from 'node:fs/promises';
@@ -178,6 +179,10 @@ try {
   assert.equal(await visible(),0);
   console.log('Storage visibility, authenticated grants, private paper resume, grade/retry, quota, recording and suspension passed');
 
+  stage = 'M2 staff membership safety';
+  await db.exec('RESET ROLE');
+  await verifyStaffSafety(db);
+  console.log('M2 role changes, parent preservation, inactive membership blocks and pending invitations passed');
   stage = 'staff invitation authority';
   await db.exec('RESET ROLE');
   const owner = crypto.randomUUID();
@@ -213,6 +218,21 @@ try {
   }
   assert.equal((await query(`SELECT id FROM mm_audit_logs WHERE actor_id=$1 AND organisation_id=$2
     AND action='staff_invitation_accepted'`,[invited,org])).length,1);
+  stage = 'verified guardian access after staff change';
+  await query("insert into memberships(organisation_id,user_id,role) values ($1,$2,'parent')",[org,invited]);
+  await query('insert into guardianships(organisation_id,parent_id,student_id,verified) values ($1,$2,$3,true)',[org,invited,student]);
+  const guardianAccess=async()=>{
+    await signIn(invited);
+    const [result]=await query("select has_role($1,'parent') as parent,is_guardian_of($2) as linked",[org,student]);
+    await db.exec('RESET ROLE');
+    assert.deepEqual(result,{parent:true,linked:true});
+  };
+  await guardianAccess();
+  await signIn(owner);
+  await query("select mm_update_staff_role($1,'academic_admin',$2,true)",[invited,org]);
+  await db.exec('RESET ROLE');
+  await guardianAccess();
+  console.log('Verified guardian link and active parent role retained after staff role change');
   console.log('Staff invitation authority, verified acceptance and single audit entry on retry passed');
 } catch (e) {
   console.error('Failed at',stage,e.code,e.position,e.code==='ERR_ASSERTION' ? e.stack.split('\n').at(-1) : e.message.slice(0,110));
