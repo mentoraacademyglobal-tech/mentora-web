@@ -229,7 +229,11 @@ def main():
     check(os.getenv('NEXT_PUBLIC_SUPABASE_URL') == PROJECT and
           os.getenv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY','').startswith('sb_publishable_')
           and os.getenv('NEXT_PUBLIC_MENTORA_DEMO') != '1', 'Project B public settings required')
+    # Remove both Cloud binding names before starting any child process.
     secret = os.environ.pop('MENTORA_PROJECT_B_ADMIN_KEY','')
+    temporary = os.environ.pop('mentora_m2_temporary','')
+    check(not (secret and temporary), 'Provide only one Project B admin binding')
+    secret = secret or temporary
     # A Cloud proxy can replace an opaque placeholder only at the Project B
     # destination. Verify admin authority with Auth, not a local key prefix.
     check(bool(secret.strip()), 'Temporary Project B secret unavailable')

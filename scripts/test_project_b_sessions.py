@@ -47,6 +47,23 @@ class LocalAdmin:
 
 
 class SafetyTests(unittest.TestCase):
+    @patch.dict(sessions.os.environ, {'NEXT_PUBLIC_SUPABASE_URL': sessions.PROJECT,
+        'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY':'sb_publishable_fixture',
+        'mentora_m2_temporary':'temporary-binding'}, clear=True)
+    @patch.object(sessions.sys, 'argv', ['test', '--check'])
+    def test_temporary_binding_removed_and_ambiguous_config_rejected(self):
+        call = Mock(side_effect=[{'users': []}, []])
+        with patch.object(sessions, 'admin_api', return_value=call) as connect, patch('builtins.print'):
+            sessions.main()
+            connect.assert_called_once_with('temporary-binding')
+            self.assertNotIn('mentora_m2_temporary', sessions.os.environ)
+            sessions.os.environ.update(mentora_m2_temporary='one', MENTORA_PROJECT_B_ADMIN_KEY='two')
+            with self.assertRaisesRegex(RuntimeError, 'only one'):
+                sessions.main()
+            self.assertEqual(connect.call_count, 1)
+            self.assertNotIn('mentora_m2_temporary', sessions.os.environ)
+            self.assertNotIn('MENTORA_PROJECT_B_ADMIN_KEY', sessions.os.environ)
+
     @patch.dict(sessions.os.environ, {}, clear=True)
     def test_wrong_project_and_missing_secret_never_connect(self):
         with patch.object(sessions, 'admin_api') as connect:

@@ -1,5 +1,17 @@
 # M2 in progress
 
+## Project B authenticated browser checkpoint
+
+Cloud revision 20 passed Auth admin and REST checks. Both local builds used Project B. The Student chooser previously returned to the chooser after saving a selection. A fresh dashboard navigation after the server action fixed it. Chromium used the Cloud proxy CA in an isolated profile. The runner accepts either temporary binding name and removes both before launching children.
+
+The live journey passed sign-in, both academy switches, separate points and coins histories, stale-tab denial, five specialist permission pairs and admin denials, suspension and restoration, and dashboard rejection after both logouts. Retries reused the same two synthetic identities after checking their run metadata and existing suspensions. The final independent Auth and REST reads confirmed both accounts banned and all four memberships suspended. Passwords were rotated. No records were deleted.
+
+Follow-up remains for Student presence (HTTP 503). The baseline grants manager writes and has a student-only unique key. Review academy isolation before changing these policies. Manager returned to login and denied dashboard access, but Chromium reported an aborted logout request, so server-side session revocation was not separately demonstrated. Revoke the temporary Project B key and remove the Cloud binding.
+
+## Replacement key check
+
+Cloud revision 19 reported the Project B admin binding ready. Project B accepted the publishable key but rejected the replacement credential on Auth admin and REST with HTTP 401 (unregistered API key). Seven offline safety tests passed. Live browser checks and independent inspection of prior account status remain blocked. This attempt created or enabled no accounts. Compare the same read-only preflight from a trusted terminal outside Cloud before rotating again.
+
 ## Published binding and Project B admin check
 
 Cloud reported the temporary binding ready on the Project B hostname. The publishable key worked, but the Auth admin endpoint and REST returned HTTP 401 with “Unregistered API key.” The SDK reproduced the rejection. The runner stopped before creating or enabling any fixtures. No account cleanup was needed for this attempt. Seven offline runner checks, 14 signed-out smoke checks and the isolated replay passed. The next step is to correct the existing secret value and rerun the read-only check before starting live sessions.

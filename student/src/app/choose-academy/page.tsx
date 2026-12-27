@@ -1,3 +1,4 @@
+import AcademyForm from './AcademyForm';
 import {Suspense} from 'react';
 import {cookies} from 'next/headers';
 import {redirect} from 'next/navigation';
@@ -12,13 +13,12 @@ async function choose(form:FormData){
   (await cookies()).set(STUDENT_COOKIE,user.id+':'+academy.id,{
     path:'/',sameSite:'lax',httpOnly:true,secure:process.env.NODE_ENV==='production'
   });
-  redirect('/dashboard');
 }
 
 async function Options(){
   const {academies,selected}=await studentSession();
   if(!academies.length)redirect('/dashboard');
-  return <form action={choose} className="w-full max-w-md space-y-5 rounded-3xl bg-white p-8 text-deep shadow-xl">
+  return <AcademyForm chooseAction={choose}>
     <p className="text-xs font-bold uppercase tracking-widest">Mentora · Student Portal</p>
     <h1 className="text-2xl font-bold">Choose your academy</h1>
     <p className="text-sm">Your classes, assessments and purchases follow this selection. Switching applies to all Student Portal tabs.</p>
@@ -29,7 +29,7 @@ async function Options(){
       </select>
     </label>
     <button className="w-full rounded-xl bg-mint px-4 py-3 font-bold text-deep">Continue to dashboard</button>
-  </form>;
+  </AcademyForm>;
 }
 
 export default function ChooseAcademy(){
