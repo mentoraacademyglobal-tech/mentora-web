@@ -1,5 +1,13 @@
 # M2 in progress
 
+## Verification report
+
+The [M2 report](M2-REPORT.md) separates the earlier live results from the latest signed-out checks and isolated replay. The new authenticated run stopped before any account changes because the active environment still lacks the temporary binding.
+
+## Hosted presence migration and previous session cleanup
+
+The supplied Project B results confirm the academy index, authenticated execution and anonymous denial. An independent signed-out heartbeat returned HTTP 401 with SQLSTATE 42501. Both previous synthetic users were banned and all four memberships suspended, with zero remaining sessions and zero unrevoked refresh tokens. The audit query found no Manager logout event since the last sign-in. These results cover the run before the server-side logout change. Verify authenticated heartbeats and Manager refresh rejection before cleanup in a fresh run. No admin binding was available and no accounts were enabled.
+
 ## Presence and Manager logout follow-up
 
 Cloud revision 21 has zero runtime secrets. Both admin variable names are absent. The owner reported key revocation. The old value is unavailable for an independent revocation check. No accounts were enabled. The earlier bans and four suspensions were confirmed before removal.

@@ -14,7 +14,7 @@ Manager now provides specialist views of the student workspace. Teachers see vis
 
 The Project B operator reported two academy wallet keys and both direct deletion and direct update denied. The [migration](../supabase/migrations/20261226000200_academy_wallets.sql) also checks synthetic finance denial and administrator adjustments before commit. The [academy check](../supabase/checks/project-b-academies.sql) returned academy isolation, suspension and rollback true with five sampled roles. The full batch must run without errors. This checks the database role helper and visibility through RLS. It does not prove browser login or every module permission.
 
-The private restore reproduced both results. Reapplying the migration preserved existing wallet and reward transaction rows. New student memberships receive distinct academy wallets. Historical missing wallets are not backfilled. The administrator adjustment flow can create a missing wallet. Presence tracking still represents one current academy at a time.
+The private restore reproduced both results. Reapplying the migration preserved existing wallet and reward transaction rows. New student memberships receive distinct academy wallets. Historical missing wallets are not backfilled. The administrator adjustment flow can create a missing wallet. The subsequent presence migration scopes each heartbeat by student and academy. See the [M2 report](M2-REPORT.md) for live verification status.
 
 #### Opt-in authenticated run
 
