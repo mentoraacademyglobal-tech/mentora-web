@@ -1,11 +1,15 @@
-export type StaffRole =
-  | 'super_admin'
-  | 'admin'
-  | 'academic_admin'
-  | 'finance_admin'
-  | 'content_manager'
-  | 'inventory_manager'
-  | 'teacher';
+export const STAFF_ROLES = [
+  'super_admin',
+  'admin',
+  'academic_admin',
+  'finance_admin',
+  'content_manager',
+  'inventory_manager',
+  'teacher',
+] as const;
+
+export type StaffRole = typeof STAFF_ROLES[number];
+export const MEMBERSHIP_STATUSES = ['active', 'suspended', 'archived'] as const;
 
 export const ROLE_PERMISSIONS: Record<string, string[]> = {
   super_admin: ['*'],

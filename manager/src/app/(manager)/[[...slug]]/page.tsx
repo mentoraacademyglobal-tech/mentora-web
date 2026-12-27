@@ -1,3 +1,4 @@
+import { requireModulePage } from '@/lib/managerPage';
 import '../../class-workspace.css';
 import '../../student-workspace.css';
 import Dashboard from '@/components/Dashboard';
@@ -11,11 +12,20 @@ import {notFound} from 'next/navigation';
 export default async function ManagerPage({params}:{params:Promise<{slug?:string[]}>}) {
  const {slug}=await params;
  if(!slug?.length || slug[0]==='dashboard')return <Dashboard/>;
- if(slug[0]==='settings')return <SettingsWorkspace/>;
- if(slug[0]==='classroom' && slug.length===2)return <ClassWorkspace id={slug[1]}/>;
- if(slug[0]==='student' && slug.length===2)return <StudentWorkspace id={slug[1]}/>;
- if(slug[0]==='students' && slug.length===2)return <StudentWorkspace id={slug[1]}/>;
- const mod=slug?.length===1?moduleBySlug[slug[0]]:undefined;
- if(!mod)notFound();
- return <ModuleView mod={mod}/>;
+ if(slug[0]==='settings' && slug.length===1) {
+   await requireModulePage('settings');
+   return <SettingsWorkspace/>;
+ }
+ if(slug[0]==='classroom' && slug.length===2) {
+   await requireModulePage('courses');
+   return <ClassWorkspace id={slug[1]}/>;
+ }
+ if(['student','students'].includes(slug[0]) && slug.length===2) {
+   await requireModulePage('students');
+   return <StudentWorkspace id={slug[1]}/>;
+ }
+ if(slug.length!==1 || !Object.hasOwn(moduleBySlug,slug[0]))notFound();
+ const mod=moduleBySlug[slug[0]];
+ const {canWrite}=await requireModulePage(mod.slug);
+ return <ModuleView key={mod.slug} mod={mod} canWrite={canWrite}/>;
 }

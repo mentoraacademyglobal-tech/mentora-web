@@ -1,3 +1,4 @@
+import {STAFF_ROLES, MEMBERSHIP_STATUSES} from '@/lib/permissions';
 import {validateReferences} from '@/lib/references';
 import {NextRequest,NextResponse} from 'next/server';
 import {managerContext,parseFields} from '@/lib/api';
@@ -9,7 +10,7 @@ export const dynamic='force-dynamic';
 const directoryRole:Record<string,string[]>={
   students:['student'],
   tutors:['teacher'],
-  admins:['super_admin','admin','academic_admin','finance_admin','content_manager','inventory_manager','teacher']
+  admins:[...STAFF_ROLES]
 };
 function failed(error:{message:string;code?:string}){
  return NextResponse.json({code:error.code,error:error.code==='42P01'?'Module storage is not provisioned. Apply the reviewed Mentora extension migration in staging first.':'Unable to complete this request. Please check your access and try again.'},{status:400});
@@ -22,21 +23,24 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{module:s
  const {page,limit}=pagination;
  const search=(searchParams.get('search')||'').slice(0,100).trim();
  const status=(searchParams.get('status')||'all').trim();
- if(directoryRole[module]){
+ if(ctx.module.table==='memberships' && status!=='all' && !MEMBERSHIP_STATUSES.some(s=>s===status))
+   return NextResponse.json({error:'Invalid membership status'},{status:400});
+ if(Object.hasOwn(directoryRole,module)){
    const term=search.replace(/[%_*"\\]/g,'').trim();
    if(search&&!term)return NextResponse.json({rows:[],count:0});
    let q=ctx.auth.supabase.from('memberships')
-      .select(term?'id,user_id,role,created_at,profiles!inner(full_name,phone,email)':'id,user_id,role,created_at,profiles(full_name,phone,email)',{count:'exact'})
+      .select(term?'id,user_id,role,status,created_at,profiles!inner(full_name,phone,email)':'id,user_id,role,status,created_at,profiles(full_name,phone,email)',{count:'exact'})
       .eq('organisation_id',ctx.auth.organisationId!).in('role',directoryRole[module]);
+   if(status!=='all')q=q.eq('status',status);
    if(term)q=q.or(`full_name.ilike."%${term}%",phone.ilike."%${term}%",email.ilike."%${term}%"`,{referencedTable:'profiles'});
    const {data,error,count}=await q.order('created_at',{ascending:false}).order('id').range((page-1)*limit,page*limit-1);
    if(error)return failed(error);
    const rows=(data??[]).map(m=>{
      const p=Array.isArray(m.profiles)?m.profiles[0]:m.profiles;
-     return {id:m.user_id,user_id:m.user_id,role:m.role,created_at:m.created_at,
+     return {id:m.user_id,membership_id:m.id,user_id:m.user_id,role:m.role,status:m.status,created_at:m.created_at,
        full_name:p?.full_name??'',email:p?.email??'',phone:p?.phone??''};
    });
-   return NextResponse.json({rows,count:count??0});
+   return NextResponse.json({rows,count:count??0},{headers:{'Cache-Control':'private, no-store'}});
  }
 
  if (module === 'audit') {
@@ -76,10 +80,7 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{module:s
  }
 
  let q=ctx.auth.supabase.from(ctx.module.table).select(module==='courses'?'*,subjects(name)':module==='exam-questions'?'id,prompt,question_type,exam_id,marks,display_order':'*',{count:'exact'});
- // Every domain table is tenant-scoped; memberships use dedicated handling.
- if(module==='roles')q=q.eq('organisation_id',ctx.auth.organisationId!);
- else if(ctx.module.table!=='subjects'&&ctx.module.table!=='syllabus_versions'&&ctx.module.table!=='syllabus_nodes')q=q.eq('organisation_id',ctx.auth.organisationId!);
- else q=q.eq('organisation_id',ctx.auth.organisationId!);
+ q=q.eq('organisation_id',ctx.auth.organisationId!);
  if(search){const c=ctx.module.columns.find(c=>['name','title','label','email','invoice_no','order_no','ticket_no','action','full_name'].includes(c.key));if(c)q=q.ilike(c.key,`%${search.replace(/[%_\\]/g,'\\$&')}%`);}
  if(status!=='all'&&ctx.module.columns.some(c=>c.key==='status'))q=q.eq('status',status);
  if(module==='online')q=q.gte('last_seen_at',new Date(Date.now()-5*60*1000).toISOString());
@@ -87,7 +88,7 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{module:s
  const {data,error,count}=await q.order(sort,{ascending:false}).range((page-1)*limit,page*limit-1);
  if(error)return failed(error);
   const viewRows=module==='courses'?((data??[]) as unknown as Record<string,unknown>[]).map(row=>{const r=row as Record<string,unknown>&{subjects?:{name?:string}|null};return {...r,subject_name:r.subjects?.name??String.fromCharCode(8212),subjects:undefined};}):data??[];
- return NextResponse.json({rows:viewRows,count:count??0});
+ return NextResponse.json({rows:viewRows,count:count??0},{headers:{'Cache-Control':'private, no-store'}});
 }
 export async function POST(request:NextRequest,{params}:{params:Promise<{module:string}>}){
  const {module}=await params;const ctx=await managerContext(module, 'write');if(ctx.error||!ctx.module||!ctx.auth)return ctx.error!;
@@ -145,7 +146,7 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{module:
  }
  if (module === 'admins') {
    const email = String(fields.email || '').trim().toLowerCase();
-   const role = String(fields.role || 'teacher').trim();
+   const role = String(fields.role).trim();
    const name = String(fields.full_name || '').trim();
    if (!email || !email.includes('@')) return NextResponse.json({error: 'Valid email is required'}, {status: 400});
    const {data: inviteResult, error: inviteError} = await ctx.auth.supabase.rpc('mm_invite_staff', {

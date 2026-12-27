@@ -3,6 +3,7 @@ import {optimizeUpload} from '@/lib/optimizeUpload';
 import Link from 'next/link';
 import {useReducer,useCallback,useEffect,useRef,useState} from 'react';
 import {Search,ChevronLeft,ChevronRight,Loader2,PencilLine,ExternalLink,CheckCircle2,XCircle,RefreshCw,Plus,Eye,Sparkles} from 'lucide-react';
+import {MEMBERSHIP_STATUSES} from '@/lib/permissions';
 import {editValue,uploadCategory,localToUtc,validPage} from '@/lib/formValues';
 import type {Module,Column} from '@/lib/modules';
 
@@ -28,7 +29,11 @@ function StatusBadge({value}:{value:string}){
 
 type FormState = {open:boolean;creating:boolean;row:Row|null};
 
-export default function ModuleView({mod}:{mod:Module}){
+export default function ModuleView({mod,canWrite}:{mod:Module;canWrite:boolean}){
+  const staff=mod.slug==='admins';
+  const canCreate=canWrite&&!mod.readOnly;
+  const statuses=mod.table==='memberships' ? MEMBERSHIP_STATUSES :
+    ['active','inactive','draft','published','archived','pending','approved','rejected'];
   const [data,setData]=useState<ApiResponse|null>(null);
   const [loading,setLoading]=useState(true);
   const [page,setPage]=useState(1);
@@ -96,6 +101,7 @@ export default function ModuleView({mod}:{mod:Module}){
   function openCreate(){
     const defaults:Row={};
     for(const f of mod.fields){if(f.type==='select'&&f.options?.length)defaults[f.key]=f.options[0];else defaults[f.key]='';}
+    if(staff)defaults.role='';
     setFields(defaults);setFormError('');setForm({open:true,creating:true,row:null});
   }
   function openEdit(row:Row){
@@ -138,7 +144,12 @@ export default function ModuleView({mod}:{mod:Module}){
       const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       const j=await r.json();
       if(!r.ok)throw new Error(j.error||'Save failed');
-      setNotice(form.creating?'Record created.':'Record updated.');
+      if(staff && form.creating){
+        const action=j.result?.action;
+        setNotice(action==='assigned' ? 'Staff role assigned to the verified account.' :
+          action==='pending_verified_email' ? 'Invitation saved. Ask the person to register and verify this email address. No email was sent.' :
+          'Staff request saved. Refresh the directory to check membership.');
+      }else setNotice(form.creating?'Record created.':'Record updated.');
       closeForm();refresh();
     }catch(e){setFormError(e instanceof Error?e.message:'Save failed');}
     finally{setSaving(false);}
@@ -211,6 +222,7 @@ export default function ModuleView({mod}:{mod:Module}){
         <div className="form-field" key={f.key}>
           <label htmlFor={`mf-${f.key}`}>{f.label}{f.required&&<span className="required"> *</span>}</label>
           <select id={`mf-${f.key}`} required={f.required && !(mod.slug==='recordings' && f.key==='youtube_video_id' && !form.creating)} value={String(v??'')} onChange={e=>setField(f.key,e.target.value)}>
+            {staff&&f.key==='role'&&<option value="" disabled>Choose a staff role</option>}
             {!f.required&&<option value="">— not set —</option>}
             {f.options.map(o=><option key={o}>{o}</option>)}
           </select>
@@ -247,11 +259,11 @@ export default function ModuleView({mod}:{mod:Module}){
         <div>
           <p className="eyebrow">MENTORA / {mod.slug.toUpperCase()}</p>
           <h1>{mod.title}</h1>
-          <p className="subhead">{mod.description}</p>
+          <p className="subhead">{staff&&!canWrite?'View staff roles and membership status. Only a super administrator can assign roles.':mod.description}</p>
         </div>
-        {!mod.readOnly&&!form.open&&(
+        {canCreate&&!form.open&&(
           <button className="btn btn-primary" onClick={openCreate}>
-            <Plus size={15}/> Add {mod.title.replace(/s$/,'').toLowerCase()}
+            <Plus size={15}/> {staff?'Assign staff role':'Add '+mod.title.replace(/s$/,'').toLowerCase()}
           </button>
         )}
       </div>
@@ -260,12 +272,12 @@ export default function ModuleView({mod}:{mod:Module}){
       {error&&<p role="alert" className="error module-notice"><XCircle size={15}/> {error}</p>}
 
       {/* ---- Inline editor / creator ---- */}
-      {form.open&&(
+      {canWrite&&form.open&&(
         <div className="manager-form-workspace">
           <div className="form-workspace-top">
             <div>
               <h2>{form.creating?`New ${mod.title.replace(/s$/,'').toLowerCase()}`:mod.title.replace(/s$/,'')}</h2>
-              <p className="subhead">Fill in the details and save to update the shared Mentora database.</p>
+              <p className="subhead">{staff?'A verified account can receive access immediately. This may replace existing roles and reactivate membership. Otherwise a pending invitation is saved without sending email.':'Fill in the details and save to update the shared Mentora database.'}</p>
             </div>
             <div style={{display:'flex',gap:9}}>
               <button className="btn btn-outline" onClick={closeForm} disabled={saving}>Cancel</button>
@@ -285,6 +297,11 @@ export default function ModuleView({mod}:{mod:Module}){
                 </div>
               );
             })}
+            {staff&&(
+              <label className="form-field">
+                <span><input type="checkbox" required key={JSON.stringify([fields.email,fields.role])}/> I confirm this email address and the selected staff role.</span>
+              </label>
+            )}
             <div className="form-save-bar">
               <span>All fields marked <span className="required">*</span> are required.</span>
               <div>
@@ -297,7 +314,7 @@ export default function ModuleView({mod}:{mod:Module}){
       )}
 
       {/* ---- Table ---- */}
-      {!form.open&&(
+      {(!canWrite||!form.open)&&(
         <div className="panel table-panel">
           <div className="table-top">
             <div>
@@ -324,14 +341,7 @@ export default function ModuleView({mod}:{mod:Module}){
                 <span style={{fontSize:11,color:'#728a96'}}>Status</span>
                 <select aria-label="Filter by status" value={statusFilter} onChange={e=>{setStatusFilter(e.target.value);setPage(1);}}>
                   <option value="all">All</option>
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
-                  <option value="draft">Draft</option>
-                  <option value="published">Published</option>
-                  <option value="archived">Archived</option>
-                  <option value="pending">Pending</option>
-                  <option value="approved">Approved</option>
-                  <option value="rejected">Rejected</option>
+                  {statuses.map(status=><option key={status} value={status}>{status[0].toUpperCase()+status.slice(1)}</option>)}
                 </select>
               </div>
             )}
@@ -350,7 +360,7 @@ export default function ModuleView({mod}:{mod:Module}){
               <div className="empty-icon"><Search size={22}/></div>
               <b>No records found</b>
               <span>{search?`No results for "${search}".`:`No ${mod.title.toLowerCase()} have been added yet.`}</span>
-              {!mod.readOnly&&<button className="btn btn-primary" style={{marginTop:8}} onClick={openCreate}><Plus size={14}/> Add first record</button>}
+              {canCreate&&<button className="btn btn-primary" style={{marginTop:8}} onClick={openCreate}><Plus size={14}/> {staff?'Assign staff role':'Add first record'}</button>}
             </div>
           ):(
             <>
@@ -366,7 +376,7 @@ export default function ModuleView({mod}:{mod:Module}){
                     {data.rows.map((row,i)=>{
                       const rowId=String(row.id??row.user_id??i);
                       return(
-                        <tr key={rowId}>
+                        <tr key={String(row.membership_id??rowId)}>
                           {mod.columns.map(col=>(
                             <td key={col.key}>
                               {col.kind==='status'
@@ -398,7 +408,7 @@ export default function ModuleView({mod}:{mod:Module}){
                                 </Link>
                               )}
                               {/* Generic edit */}
-                              {mod.allowEdit&&!isStudentsModule&&(
+                              {canWrite&&mod.allowEdit&&!isStudentsModule&&(
                                 <button
                                   title="Edit"
                                   className="row-actions"
@@ -422,7 +432,7 @@ export default function ModuleView({mod}:{mod:Module}){
                                 </a>
                               )}
                               {/* Approval */}
-                              {mod.approval&&(
+                              {canWrite&&mod.approval&&(
                                 <>
                                   <button
                                     className="approve-action"
@@ -443,7 +453,7 @@ export default function ModuleView({mod}:{mod:Module}){
                                 </>
                               )}
                               {/* Reward adjustment */}
-                              {mod.reward&&(
+                              {canWrite&&mod.reward&&(
                                 <button
                                   style={{border:'1px solid #a8e5ce',background:'#eaf9f3',color:'#0a8862',borderRadius:8,padding:'7px 11px',fontSize:11,fontWeight:700,display:'flex',alignItems:'center',gap:4}}
                                   onClick={async()=>{
@@ -483,7 +493,7 @@ export default function ModuleView({mod}:{mod:Module}){
                                 </button>
                               )}
                               {/* Archive */}
-                              {mod.canArchive&&row.status!=='archived'&&(
+                              {canWrite&&mod.canArchive&&row.status!=='archived'&&(
                                 <button
                                   style={{border:'1px solid #dbe4ea',background:'#fff',color:'#8899a2',borderRadius:8,padding:'7px 10px',fontSize:11}}
                                   onClick={()=>void doArchive(row)}
@@ -503,7 +513,7 @@ export default function ModuleView({mod}:{mod:Module}){
                                 </button>
                               )}
                               {/* Readonly indicator */}
-                              {mod.readOnly&&!isStudentsModule&&!isCoursesModule&&!mod.approval&&!mod.reward&&mod.slug!=='audit'&&(
+                              {(!canWrite||mod.readOnly)&&!isStudentsModule&&!isCoursesModule&&!mod.approval&&!mod.reward&&mod.slug!=='audit'&&(
                                 <span style={{fontSize:11,color:'#92a8b2'}}>View only</span>
                               )}
                             </div>
