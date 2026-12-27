@@ -123,8 +123,10 @@ try {
   for (const r of summary.routines) {
     assert.equal(r.authenticated_execute,r.arguments!=='p_recording uuid, p_seconds integer');
   }
+  // The original 25th routine remains installed but is no longer called by Manager.
+  assert.equal((await query("select has_function_privilege('authenticated','public.mm_revenue_total()','execute') as present"))[0].present,true);
   const inventory = (await db.exec(await check('inventory'))).at(-1).rows[0];
-  assert.deepEqual(inventory,{expected_relations:57,expected_routines:25,missing_relations:[],
+  assert.deepEqual(inventory,{expected_relations:57,expected_routines:24,missing_relations:[],
     missing_invite_columns:[],missing_functions:[],no_authenticated_overload:[]});
   const restored = await query(await check('project-b-recovery'));
   assert.deepEqual(restored.map(r=>[r.version,r.name,r.sql_bytes,r.statements_sha256]),manifest);
