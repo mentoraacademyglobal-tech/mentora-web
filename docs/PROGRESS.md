@@ -1,5 +1,11 @@
 # M2 in progress
 
+## Student academy and specialist checkpoint
+
+The supplied Project B staff rollback result matched all five expected values. The [audit](M2-AUDIT.md#student-academies-and-specialist-access) explains its evidence limits and the new rollback checks. Added Student academy selection, scoped API access, specialist student views and tighter payment and reward permissions. Both portals passed lint, type checks and builds. Local tests passed for 120 Student, 89 Manager, 18 script and 14 smoke cases. Local Chromium with synthetic responses confirmed separate academy settings and rejection of a stale tab. The private replay verified five specialist roles, academy isolation, repeated wallet migration and unchanged pre-existing wallet and transaction rows.
+
+Pending in hosted Project B are the academy wallet migration, the academy and specialist SQL check, and live authenticated browser verification. No production action or main merge.
+
 ## Project B verification and Manager academy selection
 
 The user supplied successful Project B grants for all five staff signatures. Live signed-out attempts were denied for each. The isolated restore passed parent, guardian, role-change and suspension checks, including the [rollback-only SQL](../supabase/checks/project-b-staff-safety.sql). Hosted authenticated behavior still needs verification.

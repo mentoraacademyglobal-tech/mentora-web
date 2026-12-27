@@ -2,6 +2,20 @@
 
 First development checkpoint on `feature/lms-m2-user-management`, based on M1 commit `67f2c81`. M2 remains open. No hosted schema change, account activation, email or deployment was needed.
 
+## Student academies and specialist access
+
+The Project B operator returned five successful results for the staff assignment check, including the parent and guardian link, suspension, archive and rollback. This assumes the whole block ran successfully because the original final SELECT printed constants. The revised [staff check](../supabase/checks/project-b-staff-safety.sql) requires a transaction-local success marker set after rollback checks. The isolated replay verified both the full script and that its final SELECT alone returns no rows.
+
+Student academy options come from active student memberships joined to organisations visible through RLS. A single eligible academy opens automatically. Multiple options or a lost selection require a choice. An account without a student academy can still use identity and invitation flows. The selection is stored in a user-bound HTTP-only cookie. Student API fetches carry the academy displayed in that tab. The server checks the selection against current membership and scopes PostgREST reads, writes and resource RPC targets. Global profile and identity operations remain account-level. New resource RPCs need an explicit mapping in academyFetch.ts. Database RLS remains necessary for direct API clients.
+
+Manager now provides specialist views of the student workspace. Teachers see visible enrolments, academic administrators also see report cards and finance administrators see invoices. Inventory and content staff cannot open individual student records. Specialist views exclude the admin registration, reward, activity and account editing tools. Inventory order dispatch is separate from payment review. Reward adjustments require administrator access. Payment and reward targets are checked against the selected academy.
+
+### Project B staging tasks
+
+1. Apply [the wallet migration](../supabase/migrations/20261226000200_academy_wallets.sql) only to Project B. The baseline unique student key prevented separate wallets in a second academy. The new key includes the organisation. New memberships receive independent zero-balance wallets. Existing balances stay attached to their original academy. No automatic backfill is made for historical missing wallets. The administrator adjustment flow can create missing accounts. The migration restricts direct creation to admins with zero initial balances and tests finance denial and audited admin adjustment for both wallet kinds before committing. Expect two keys and both denial flags true.
+2. Run the entire [academy and specialist check](../supabase/checks/project-b-academies.sql) in a single SQL Editor batch. It exercises academy visibility, five role permission samples, suspension and cleanup. Expect five specialist roles and three true flags. It rolls back synthetic data.
+3. Verify real login, chooser, purchase, learning and specialist journeys with synthetic accounts. The local browser used synthetic network responses. No live authenticated browser test or hosted migration was performed from the cloud in this session. Existing single-user presence tracking still represents one current academy at a time.
+
 ## Staff safety update
 
 The [Project B migration](../supabase/migrations/20261226000100_staff_membership_safety.sql) addresses the first finding below. The supplied Project B SQL result confirms all five signatures, authenticated execution and anonymous denial. Live signed-out calls independently returned 401 and SQLSTATE 42501 for each signature. The access review describes the earlier baseline.
@@ -18,7 +32,7 @@ Manager requires an explicit academy for multi-academy staff. A single eligible 
 
 Dashboard reads and links follow the selected staff role. The original mm_revenue_total() combines all administered academies. Manager no longer calls it. The inventory now covers 57 relations and 24 called routines. The replay separately checks the original 25th routine. No database object was removed. The dashboard sums approved amounts in cents from ID-ordered pages restricted to the selected academy. Large ledgers may need a scoped aggregate, and concurrent changes can affect a multi-page read.
 
-Local Chromium with synthetic responses verified the chooser, teacher and super admin dashboards, and a stale tab rejection. Hosted authenticated verification, Student Portal academy handling, specialist workspace review and end-to-end parent and teacher sessions remain open.
+Local Chromium with synthetic responses verified the chooser, teacher and super admin dashboards, and a stale tab rejection. The Student and specialist changes above supersede this checkpoint. End-to-end authenticated sessions remain open.
 
 ## Original access review
 
