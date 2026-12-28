@@ -85,3 +85,16 @@ it('only forwards heartbeats for the selected academy',async()=>{
   expect((await client.rpc('mm_student_heartbeat',{p_academy:first,p_path:'/'})).error).toBeNull();
   expect(requests).toHaveLength(1);
 });
+
+it('only forwards learner coursework operations in the selected academy',async()=>{
+  const {client,requests}=fixture();
+  for(const p_action of ['mark','return','queue']){
+    expect((await client.rpc('mm_coursework',{p_org:first,p_action})).status).toBe(403);
+  }
+  expect((await client.rpc('mm_coursework',{p_org:second,p_action:'mine'})).status).toBe(403);
+  expect(requests).toHaveLength(0);
+  for(const p_action of ['mine','submit']){
+    expect((await client.rpc('mm_coursework',{p_org:first,p_action})).status).toBe(200);
+  }
+  expect(requests).toHaveLength(2);
+});

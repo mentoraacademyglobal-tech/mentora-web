@@ -408,6 +408,9 @@ export default function ModuleView({mod,canWrite,canReview}:{mod:Module;canWrite
                                   <Eye size={13}/> Open
                                 </Link>
                               )}
+                              {mod.slug==='assessments'&&canWrite&&row.status==='published'&&(
+                                <Link className="btn btn-outline btn-small" href={`/marking/${rowId}`}>Mark work</Link>
+                              )}
                               {/* Generic edit */}
                               {canWrite&&mod.allowEdit&&!isStudentsModule&&(
                                 <button

@@ -1,3 +1,4 @@
+import Submission from './Submission';
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Surface } from "@/components/ui/StudentUI";
@@ -39,6 +40,7 @@ export default async function Coursework({db, academy, learner, classId, filters
               <summary className="cursor-pointer font-semibold">Instructions<span className="sr-only"> for {item.name}</span></summary>
               <p className="mt-2 whitespace-pre-wrap text-slate-text">{item.description}</p>
             </details>}
+          {academy&&<Submission key={academy+item.id} assignment={item.id} academy={academy}/>}
           </article>)}
           {(page > 1 || result.more) && <nav aria-label="Coursework pages" className="flex items-center gap-4 text-sm">
             {page > 1 && <Link className="underline" href={href(past,page-1)}>Previous</Link>}

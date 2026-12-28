@@ -11,12 +11,34 @@ Manager already writes coursework to `mm_assessments`. The Student Assessments p
 - Upcoming and undated work appears first. Past deadlines are in a separate view. Each page contains up to ten assignments. Dates use the academy time zone. An absent time zone defaults to Asia/Colombo, and an invalid one uses UTC.
 - Instructions expand in place. Marks shown are the available marks. A past deadline describes timing only and makes no claim about submission status.
 
-## Evidence
+## Initial publication checks
 
 Student lint, types, build and 134 tests passed. The isolated Project B replay verified admin publication, draft and archive visibility, suspended membership, paused enrolment, academy isolation and fixture rollback. The generated database inventory is unchanged. All 24 signed-out checks passed, including the Student assessments redirect and denial of anonymous coursework reads. Local Chromium checks at 390 and 1366 pixels used synthetic records to test instructions, time conversion, deadline links and horizontal fit.
 
-No hosted data was written. There is no new SQL migration. The owner confirmed the previous temporary key was revoked and no admin binding was present. The authenticated hosted coursework journey remains unverified.
+No hosted data was written. The initial read-only increment required no migration. The owner confirmed the previous temporary key was revoked and no admin binding was present. The authenticated hosted coursework journey remains unverified.
 
-## Next increment
+## Submissions and marking
 
-Verify Manager-to-Student publication with temporary synthetic identities. Define the submission, resubmission, late-work and marking rules before storing coursework responses. Add feedback and progress views with explicit learner, teacher and guardian access tests. The broader learning delivery review also covers recordings, progress and communication.
+The [Project B migration](../supabase/migrations/20261228000100_coursework.sql) adds private versioned coursework and an authenticated database function. Run the entire file in Project B before testing the updated portals. Expect submissions, resubmissions, marking_and_feedback, access_controls and fixtures_rolled_back to be true. The migration commits the schema and rolls back its synthetic fixtures. No existing assignments are rewritten.
+
+### Student
+
+Open Assessments or an enrolled class, then **My work and feedback**. Enter an answer of up to 12,000 characters. Only submitted versions are stored. Changing the answer and resubmitting creates a new version. The previous answers and revision requests stay visible in the learner's history. Identical retries do not duplicate a version. A deadline closes submissions at the server timestamp. Undated assignments remain open until final marking or withdrawal. Only published work is accessible. Paused enrolments lose class access.
+
+### Manager
+
+Open Assessments → **Mark work** for a published assignment. The queue shows each learner's latest submission. Assigned teachers can review their classes. Admins, super admins and academic admins can also review academy-wide work. A reviewer cannot grade their own response. Feedback is required and limited to 4,000 characters.
+
+- **Return for revision** shares feedback without a score before the deadline. It does not extend the deadline.
+- **Publish final review** requires a whole-number score from zero through the available marks. Assignments with zero or unspecified marks are feedback only. Publication is immediate and final. Earlier requests for revision are preserved.
+- Reload after a stale-version warning. A final mark on an older response cannot overwrite a resubmission. Changing the class or total marks is blocked once answers exist.
+
+The policy choices above are initial implementation defaults. This increment supports text answers. File submissions, draft autosave, late exceptions, grade appeals and guardian reporting are outside this increment.
+
+### Verification and remaining work
+
+- Manager passed 152 tests and Student passed 145. Both portals passed lint, type checking and builds. All 28 signed-out checks passed.
+- The private Project B replay applied the new migration twice. Tests covered student ownership, peer isolation, teacher assignment, suspension, wrong academy, late work, stale submissions, score bounds, retries, privacy, audit counts and rollback.
+- Ten simultaneous marking and resubmission races on separate PostgreSQL 17.12 connections each accepted one write. Each result preserved the correct answer and grade.
+- Local Chromium at 390 and 1366 pixels exercised both components with a test adapter to the isolated database. The learner submitted, received a revision request, resubmitted, received 8/10 with final feedback and could no longer edit. The adapter bypassed hosted sign-in. Route tests separately checked permissions and input validation.
+- Hosted migration application and the authenticated Project B portal journey remain pending. No admin secret was provisioned for this work. No production changes were made.

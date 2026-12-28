@@ -1,3 +1,4 @@
+import Marking from '@/components/Marking';
 import Attendance from '@/components/Attendance';
 import {canAccess,canReviewPayment} from '@/lib/permissions';
 import {demoMode} from '@/lib/demo';
@@ -15,6 +16,11 @@ import {notFound} from 'next/navigation';
 export default async function ManagerPage({params}:{params:Promise<{slug?:string[]}>}) {
  const {slug}=await params;
  if(!slug?.length || slug[0]==='dashboard')return <Dashboard/>;
+ if(slug[0]==='marking' && slug.length===2){
+   const {canWrite}=await requireModulePage('assessments');
+   if(!canWrite || demoMode)notFound();
+   return <Marking key={slug[1]} assignment={slug[1]}/>;
+ }
  if(slug[0]==='settings' && slug.length===1) {
    await requireModulePage('settings');
    return <SettingsWorkspace/>;

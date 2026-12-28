@@ -1,5 +1,11 @@
 # M4 learning delivery in progress
 
+## Coursework submissions and teacher feedback
+
+The [M4 report](M4-LEARNING.md) covers versioned text submissions, return for revision, final grading and feedback. The migration passed twice in isolation and ten concurrent marking and resubmission tests passed. Both portal builds, lint and types passed with 152 Manager tests, 145 Student tests, 28 signed-out checks and mobile and desktop component journeys. The Project B SQL migration and hosted authenticated verification remain pending.
+
+## Initial coursework publication
+
 The [M4 checkpoint](M4-LEARNING.md) connects published coursework to Student Assessments and class pages. Student lint, type checking, build, 134 tests, 24 signed-out checks, isolated database replay and synthetic browser checks passed. Hosted authenticated coursework testing and submissions remain open. M3 closed at [a363bd9](https://github.com/mentoraacademyglobal-tech/mentora-web/actions/runs/52229507956).
 
 # M3 academic management

@@ -117,3 +117,14 @@ test('Project B blocks signed-out coursework reads', async()=>{
   assert.equal(response.status,401);
   assert.equal((await response.json()).code,'42501');
 });
+
+for(const [port,portal,status] of [[3000,'manager',403],[3001,'student',401]]){
+  for(const method of ['GET','POST']){
+    test('Signed-out '+portal+' denies coursework '+method,async()=>{
+      const response=await request('http://127.0.0.1:'+port+'/api/'+portal+'/coursework?assignment='+fixtureId,{
+        method,headers:{'Content-Type':'application/json'},body:method==='POST'?'{}':undefined
+      });
+      assert.equal(response.status,status);
+    });
+  }
+}

@@ -7,6 +7,7 @@ export function classConflict(code?:string) {
     :code==='M3201' ? 'Check the lesson time and class in this academy.'
     :code==='M3202' ? 'This class or teacher already has a lesson at that time. Choose another time or teacher.'
     :code==='M3203' ? 'A lesson with recorded attendance cannot be moved or cancelled.'
+    :code==='M4003' ? 'This assignment has submissions. Keep its class and total marks or create a new assignment.'
     :null;
   return message ? NextResponse.json({error:message},{status:409}) : null;
 }

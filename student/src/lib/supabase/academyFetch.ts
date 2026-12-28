@@ -29,6 +29,9 @@ export function academyFetch(origin:string,academy:string|null,send:typeof fetch
       if(rpc==='mm_take_upload_slot')return send(request);
       if(request.method!=='POST')return denied();
       const body=await request.clone().json();
+      if(rpc==='mm_coursework'){
+        return body?.p_org===academy && ['mine','submit'].includes(body.p_action) ? send(request) : denied();
+      }
       if(rpc==='mm_student_heartbeat')return body?.p_academy===academy ? send(request) : denied();
       let target=Object.hasOwn(resources,rpc)?resources[rpc]:undefined;
       if(rpc==='mm_create_purchase' && Object.hasOwn(purchases,body.p_type))target=[purchases[body.p_type],'p_item'];

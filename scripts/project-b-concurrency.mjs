@@ -30,7 +30,7 @@ try {
   await db.query(await readFile(new URL('project-b-platform.sql',import.meta.url),'utf8'));
   for(const {sql} of source)await db.query(sql);
   const migrations=new URL('../supabase/migrations/',import.meta.url);
-  for(const name of (await readdir(migrations)).filter(n=>/^2026122[67].*\.sql$/.test(n)).sort()){
+  for(const name of (await readdir(migrations)).filter(n=>/^2026122[678].*\.sql$/.test(n)).sort()){
     await db.query(await readFile(new URL(name,migrations),'utf8'));
   }
   const org=randomUUID(),owner=randomUUID(),teacher=randomUUID();
@@ -77,6 +77,34 @@ try {
   assert.ok(blocked);
   await second.query(insert,[org,b,new Date(time.getTime()+3600000)]);
   console.log('8 PostgreSQL connections, 20 winners, 140 conflicts, queued teacher assignment denied, adjacent lesson accepted');
+  const learner=randomUUID();
+  await db.query('reset role');
+  await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,'learner@example.invalid',now())",[learner]);
+  await db.query("insert into memberships(organisation_id,user_id,role) values($1,$2,'student')",[org,learner]);
+  await login(db);
+  await db.query("insert into enrolments(organisation_id,class_id,student_id,status) values($1,$2,$3,'active')",[org,a,learner]);
+  for(const [client,actor] of [[first,learner],[second,teacher]]){
+    await client.query("select set_config('request.jwt.claim.sub',$1,false)",[actor]);
+  }
+  for(let i=0;i<10;i++){
+    const work=(await db.query(`insert into mm_assessments(organisation_id,course_id,name,total_marks,status)
+      values($1,$2,'Simultaneous review',10,'published') returning id`,[org,a])).rows[0].id;
+    const version=(await first.query("select mm_coursework($1,$2,'submit',null,'A')#>>'{rows,0,id}' id",[org,work])).rows[0].id;
+    const submit=()=>first.query("select mm_coursework($1,$2,'submit',$3,'B')",[org,work,version]);
+    const mark=()=>second.query("select mm_coursework($1,$2,'mark',$3,null,7,'Reviewed')",[org,work,version]);
+    const race=await Promise.allSettled(i%2?[submit(),mark()]:[mark(),submit()]);
+    const failures=race.filter(x=>x.status==='rejected');
+    assert.equal(failures.length,1);
+    assert.equal(failures[0].reason.code,'M4001');
+    const history=(await first.query("select mm_coursework($1,$2,'mine') as work",[org,work])).rows[0].work.rows;
+    if(history.length===1){
+      assert.equal(history[0].answer,'A');
+      assert.equal(history[0].score,7);
+    }else{
+      assert.deepEqual(history.map(row=>[row.answer,row.score]),[['B',null],['A',null]]);
+    }
+  }
+  console.log('10 simultaneous resubmit and mark races passed with exactly one accepted write each');
 } catch(error){
   console.error(error.code, error.message.slice(0,180),error.stack.split('\n').find(l=>l.includes('project-b-concurrency.mjs')));
   process.exitCode=1;
