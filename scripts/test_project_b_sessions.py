@@ -6,6 +6,7 @@ from unittest.mock import MagicMock, Mock, patch
 import project_b_sessions as sessions
 from project_b_academics import validate_report
 from project_b_coursework import verify_history
+from project_b_recordings import verify_activity
 
 
 class LocalAdmin:
@@ -73,6 +74,20 @@ class SafetyTests(unittest.TestCase):
                         [dict(latest,revision_feedback=None),first], [latest,dict(first,feedback=None)], [latest,latest]):
             with self.assertRaises(RuntimeError):
                 verify_history(invalid,'old','new')
+
+    @patch.dict(sessions.os.environ, {'NEXT_PUBLIC_SUPABASE_URL': sessions.PROJECT,
+        'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY':'sb_publishable_fixture',
+        'mentora_m4_temporary':'synthetic'}, clear=True)
+    @patch.object(sessions.sys, 'argv', ['test', '--recordings'])
+    def test_recordings_failure_triggers_bans_and_suspensions(self):
+        self.check_run_failure('m4','project_b_recordings.recordings')
+
+    def test_recording_audit_counts_views_and_one_completion(self):
+        rows = [{'action':'recording_view'}]*3 + [{'action':'recording_completed'}]
+        verify_activity(rows)
+        for bad in [rows[:-1],rows[1:],rows+rows[-1:],rows+rows[:1]]:
+            with self.assertRaises(RuntimeError):
+                verify_activity(bad)
 
     @patch.dict(sessions.os.environ, {'NEXT_PUBLIC_SUPABASE_URL': sessions.PROJECT,
         'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY':'sb_publishable_fixture',

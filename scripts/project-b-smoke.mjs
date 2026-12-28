@@ -96,6 +96,7 @@ test('Signed-out Manager denies attendance reports', async()=>{
 });
 
 for (const [rpc,body] of [
+  ['mentora_learner_recording',{rid:fixtureId}],
   ['get_recording_playback',{p_recording:fixtureId}],
   ['save_recording_progress',{p_recording:fixtureId,p_seconds:1,p_completed:false}],
   ['mm_coursework',{p_org:fixtureId,p_assignment:fixtureId,p_action:'mine'}],

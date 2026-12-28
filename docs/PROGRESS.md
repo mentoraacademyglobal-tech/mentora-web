@@ -2,7 +2,7 @@
 
 ## M4 recording delivery and progress
 
-Cloud cleanup verified after owner-confirmed key revocation. The [M4 report](M4-LEARNING.md) covers the recording library, playback, saved progress and access checks. The Project B migration passed twice in isolation. Hosted SQL and authenticated verification remain pending.
+Cloud cleanup verified after owner-confirmed key revocation. The [M4 report](M4-LEARNING.md) covers the recording library, playback, saved progress and access checks. The Project B migration passed twice in isolation. All five owner-supplied Project B SQL flags matched. The hosted helper denied anonymous execution. All 35 signed-out checks and 15 offline runner checks passed. Authenticated recording tests await a temporary Project B admin binding. No accounts were created at preflight.
 
 ## M4 live coursework verification
 

@@ -66,4 +66,11 @@ The [Project B migration](../supabase/migrations/20261228000200_recording_delive
 - The isolated Project B replay passed twice including draft, missing source, private source, enrolment, pass expiry and revocation, peer isolation, dual roles, suspension, sticky completion, audit counts, grants and fixture rollback.
 - Local Chromium with simulated player and network responses passed at 390 and 1366 pixels. Checks covered resume, failed save retry, completion, rewind, playback end, unmount and horizontal fit.
 - All 34 signed-out checks passed against Project B and local portals, including anonymous denials for both recording functions and routes. These checks ran against the existing hosted schema.
-- Pending hosted migration and authenticated recording checks. Run the full migration in Project B SQL Editor. Five true flags confirm delivery, progress, entitlement scope, activity audit and rollback. The migration commits schema changes and rolls back synthetic fixtures. Live video provider behavior remains unverified.
+
+### Project B recording SQL verification
+
+The owner supplied five true flags for recording delivery, sticky progress, entitlement scope, activity logging and fixture rollback. The supplied output matches the migration and the isolated replay reproduced it twice. The SQL checks require three authorized views, one completion and no remaining test users, academy, progress or activity. The hosted API recognized the new helper and denied anonymous execution with SQLSTATE `42501`.
+
+All 35 signed-out checks and 15 offline runner tests passed. The recording test player passed local Chromium checks at 390 and 1366 pixels with simulated network responses. The live command `python3 -B scripts/project_b_sessions.py --recordings` stopped before creating identities because the temporary admin binding was absent. Authenticated recording verification remains pending.
+
+The live runner uses Project B Auth and data with local Manager and Student builds. Only the external player is simulated. It checks publication, saved position, completion after rewind, paused enrolment, expired and revoked passes, cross-academy denial, audit counts and logout. It bans both new users and suspends all four memberships on exit, including after a failed check. Verify cleanup after each run. External video streaming remains outside this Project B test.

@@ -1,4 +1,4 @@
-"""Opt-in Project B browser checks. Run from the repository root with --run (M2), --m3 or --m4.
+"""Opt-in Project B browser checks. Run from the repository root with --run (M2), --m3, --m4 or --recordings.
 
 Use clean, local Next builds. Never pass admin credentials to a portal, Chromium
 or a command argument. Only the new run's synthetic IDs can be changed.
@@ -317,7 +317,7 @@ def main():
     for name in ['DEBUG','PWDEBUG','GH_TOKEN','GITHUB_TOKEN']:
         os.environ.pop(name,None)
     call = admin_api(secret)
-    check(sys.argv[1:] in (['--check'], ['--run'], ['--m3'], ['--m4']), 'Use --check, --run, --m3 or --m4')
+    check(sys.argv[1:] in (['--check'], ['--run'], ['--m3'], ['--m4'], ['--recordings']), 'Use --check, --run, --m3, --m4 or --recordings')
     marker='preflight-'+secrets.token_hex(12)
     try:
         auth=call('GET','/auth/v1/admin/users?page=1&per_page=1&filter='+marker)
@@ -346,13 +346,15 @@ def main():
         browser=pw.chromium.launch(executable_path='/usr/bin/chromium',env=env)
         stack.callback(browser.close)
         browser_preflight(browser,bases['manager'])
-        milestone = {'--run':'m2','--m3':'m3','--m4':'m4'}[sys.argv[1]]
+        milestone = {'--run':'m2','--m3':'m3','--m4':'m4','--recordings':'m4'}[sys.argv[1]]
         fx=Fixtures(call, milestone)
         print('Synthetic run',fx.tag,flush=True)
         try:
             fx.create()
             if milestone in ('m3','m4'):
-                if milestone=='m4':
+                if sys.argv[1]=='--recordings':
+                    from project_b_recordings import recordings as run_checks
+                elif milestone=='m4':
                     from project_b_coursework import coursework as run_checks
                 else:
                     from project_b_academics import academics as run_checks
@@ -376,7 +378,7 @@ if __name__=='__main__':
         # Browser exceptions can include field input. Never print their messages.
         import traceback
         for frame in traceback.extract_tb(exc.__traceback__):
-            if Path(frame.filename).name in ('project_b_sessions.py','project_b_academics.py','project_b_coursework.py'):
+            if Path(frame.filename).name in ('project_b_sessions.py','project_b_academics.py','project_b_coursework.py','project_b_recordings.py'):
                 print(Path(frame.filename).name, frame.name, frame.lineno)
         print('Stopped:',str(exc) if type(exc) is RuntimeError else type(exc).__name__)
         sys.exit(1)
