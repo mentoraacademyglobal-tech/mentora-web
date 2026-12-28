@@ -71,6 +71,14 @@ The [Project B migration](../supabase/migrations/20261228000200_recording_delive
 
 The owner supplied five true flags for recording delivery, sticky progress, entitlement scope, activity logging and fixture rollback. The supplied output matches the migration and the isolated replay reproduced it twice. The SQL checks require three authorized views, one completion and no remaining test users, academy, progress or activity. The hosted API recognized the new helper and denied anonymous execution with SQLSTATE `42501`.
 
-All 35 signed-out checks and 15 offline runner tests passed. The recording test player passed local Chromium checks at 390 and 1366 pixels with simulated network responses. The live command `python3 -B scripts/project_b_sessions.py --recordings` stopped before creating identities because the temporary admin binding was absent. Authenticated recording verification remains pending.
+All 35 signed-out checks and 15 offline runner tests passed. The recording test player passed local Chromium checks at 390 and 1366 pixels with simulated network responses. The initial preflight stopped before creating identities. Project B accepted the republished temporary binding for the run below.
 
 The live runner uses Project B Auth and data with local Manager and Student builds. Only the external player is simulated. It checks publication, saved position, completion after rewind, paused enrolment, expired and revoked passes, cross-academy denial, audit counts and logout. It bans both new users and suspends all four memberships on exit, including after a failed check. Verify cleanup after each run. External video streaming remains outside this Project B test.
+
+### Authenticated recording results
+
+Run `m4-1ef81bdf54c263d3` passed with `python3 -B scripts/project_b_sessions.py --recordings`. Manager created a draft and published it after the learner was denied access. The learner resumed at 12 seconds and reached 95 seconds of a simulated 100-second video. Retrying completion and rewinding to 15 seconds preserved the completed status. Project B recorded exactly three authorized source requests and one completion.
+
+A paused enrolment blocked playback and progress. An expired pass failed, a valid pass restored access and a revoked pass blocked access again. The final saved position was 22 seconds with completion retained. Both stale and current academy headers failed to access the first academy after a switch.
+
+Both users logged out and Manager refresh was rejected before cleanup. The runner rotated passwords, banned both synthetic users and suspended their four memberships. Independent Project B reads confirmed both bans and all four suspensions. Synthetic records remain isolated for audit. The owner can now revoke the temporary Project B secret, remove the Cloud binding and republish.
