@@ -105,4 +105,8 @@ With the temporary Project B secret available, run `python3 -B scripts/project_b
 
 Live run `m3-975d6d29efdbf8ab` passed on the local portals connected to Project B. Batch search returned the intended class. The admin workspace displayed its name and eligibility after enrolment. Active and paused enrolments were excluded from new options. Duplicate protection, parallel booking, timetable changes, attendance history, teacher permissions, academy switching and logout passed again. Supabase rejected Manager session renewal. Both new accounts were banned and all four memberships were verified suspended. Synthetic academic records remain isolated in their test academies.
 
-The two remaining engineering checks from the previous checkpoint passed. The temporary admin key was active during testing. Revoke it in Project B and remove the Cloud binding before final credential sign-off. No production release or merge is included.
+## Staging sign-off
+
+M3 closed on Project B. The owner confirmed revoking the Supabase admin key. The active Cloud instance matched the latest published configuration. The draft, instance configuration and runtime had no temporary admin binding. The admin preflight stopped before making a network request. The removed key was unavailable for an independent revocation test. No temporary accounts were reactivated during closeout.
+
+The [GitHub checks for 7a94de8](https://github.com/mentoraacademyglobal-tech/mentora-web/actions/runs/52228926862) passed for both portals and contracts. The staging sign-off covers the workflows and bounded concurrency tests described above. Production release and merging require separate approval.

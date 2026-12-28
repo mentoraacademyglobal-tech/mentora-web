@@ -18,7 +18,7 @@ These are acceptance targets. Preserve database role identifiers. The Manager mo
 
 1. M1 foundations and security reached the [staging checkpoint](M1-COMPLETION.md).
 2. M2 user management, authentication and permissions passed the [scoped staging checks](M2-REPORT.md).
-3. [M3 academic management](M3-ACADEMICS.md) starts with enrolments, then classes, teaching assignments, timetables and attendance. Require persisted changes, role-scoped navigation, audit evidence and desktop/mobile acceptance.
+3. [M3 academic management](M3-ACADEMICS.md) passed staging checks for enrolments, classes, teacher assignments, timetables, attendance and reports. Credential cleanup is recorded in the report.
 4. Follow with learning delivery, assessments, recordings, progress, parent reporting, announcements and messaging. Verify end-to-end journeys and accessibility.
 5. Complete payment, inventory, order, entitlement and reporting workflows using approved test integrations. Reconcile totals and retry behavior.
 6. Release review requires repeatable installs, monitoring, restore drills, documentation, no unresolved Critical or High issues and separate production approval.
