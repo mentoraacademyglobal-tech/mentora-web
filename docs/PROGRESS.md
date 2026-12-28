@@ -1,8 +1,12 @@
 # M4 learning delivery in progress
 
+## M4 family progress
+
+The owner confirmed key revocation. Cloud and runtime admin removal were verified. The [M4 report](M4-LEARNING.md) covers the new family page and academy-specific guardian policies. Local database and browser checks passed along with 158 Student tests, 19 script tests and 36 signed-out checks. The hosted Project B migration and authenticated parent journey are pending.
+
 ## M4 recording delivery and progress
 
-Cloud cleanup verified after owner-confirmed key revocation. The [M4 report](M4-LEARNING.md) covers the recording library, playback, saved progress and access checks. The Project B migration passed twice in isolation. All five owner-supplied Project B SQL flags matched. The hosted helper denied anonymous execution. All 35 signed-out checks and 15 offline runner checks passed. Authenticated recording tests passed against Project B with a simulated external player. The audit recorded three views and one completion. Independent cleanup checks confirmed both synthetic accounts banned and all four memberships suspended. Temporary key revocation and Cloud removal remain with the owner.
+Cloud cleanup verified after owner-confirmed key revocation. The [M4 report](M4-LEARNING.md) covers the recording library, playback, saved progress and access checks. The Project B migration passed twice in isolation. All five owner-supplied Project B SQL flags matched. The hosted helper denied anonymous execution. All 35 signed-out checks and 15 offline runner checks passed. Authenticated recording tests passed against Project B with a simulated external player. The audit recorded three views and one completion. Independent cleanup checks confirmed both synthetic accounts banned and all four memberships suspended. Credential cleanup is recorded above.
 
 ## M4 live coursework verification
 

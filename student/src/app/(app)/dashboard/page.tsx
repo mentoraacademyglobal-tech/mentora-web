@@ -1,3 +1,4 @@
+import { studentSession } from "@/lib/supabase/server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
@@ -15,6 +16,7 @@ export const metadata: Metadata = { title: "Student Dashboard" };
 
 export default async function DashboardPage({searchParams}: {searchParams:Promise<{error?:string;notice?:string;code?:string}>}) {
   const {error,notice,code}=await searchParams;
+  const {isParent}=await studentSession();
   const {supabase,user}=await requireUser();
   const [memberships,profileName,mine]=await Promise.all([
     listMyMemberships(supabase),getProfileName(supabase,user.id),getMyClassIds(supabase,user.id)
@@ -37,6 +39,7 @@ export default async function DashboardPage({searchParams}: {searchParams:Promis
   const next=upcoming[0];
   return <div className="space-y-6">
     <Banner error={error} notice={notice}/>
+    {isParent && <Link href="/family" prefetch={false} className="student-action student-action-secondary">View family progress →</Link>}
     <section className="student-hero flex flex-col justify-between gap-6 p-7 sm:flex-row sm:items-center sm:px-8 sm:py-9">
       <div className="relative z-10"><p className="text-[10px] font-extrabold tracking-[.17em] text-mint">STUDENT DASHBOARD</p><h1 className="mt-2 text-[27px] font-extrabold tracking-tight sm:text-[34px]">Good to see you, {firstName} <span aria-hidden="true">✦</span></h1><p className="mt-2 max-w-lg text-[13px] leading-6 text-[#b2d1d7]">{within24 ? `You have ${within24} ${within24===1?"class":"classes"} in the next 24 hours.` : "Your learning space is ready. Explore your courses and stay on track."}</p><div className="mt-6 flex flex-wrap gap-2"><Link href={next?"/schedule":"/classes"} className="student-action student-action-primary">{next?"View next class":"My classes"}<Icon name="arrow-right" className="h-4 w-4" /></Link><Link href="/recordings" className="student-action border border-white/25 text-white hover:bg-white/10">Watch recordings</Link></div></div>
       <div className="relative z-10 flex min-w-[170px] items-center gap-3 rounded-2xl border border-white/15 bg-white/5 p-5"><div className="rounded-xl bg-mint/15 p-3 text-mint"><Icon name="calendar" className="h-6 w-6" /></div><div><p className="text-[11px] text-[#b2d1d7]">Coming up</p><p className="text-3xl font-extrabold">{upcoming.length}</p><p className="text-[10px] text-[#b2d1d7]">Scheduled lessons</p></div></div>

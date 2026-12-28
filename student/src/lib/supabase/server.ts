@@ -35,8 +35,8 @@ async function buildClient(academy?:string|null) {
   );
 }
 
-// Only sign-in, account recovery, invite redemption and academy discovery use
-// this client. Domain queries always go through the selected academy.
+// Identity flows and verified family link discovery are independent of the
+// selected student academy. Student domain queries always use createClient().
 export function createIdentityClient(){return buildClient();}
 
 export const studentSession=cache(async()=>{
@@ -44,12 +44,13 @@ export const studentSession=cache(async()=>{
   const {data:{user},error:authError}=await db.auth.getUser();
   if(authError || !user)redirect('/login');
   const {data,error,count}=await db.from('memberships')
-    .select('organisation_id,organisations!inner(name,slug)',{count:'exact'})
-    .eq('user_id',user.id).eq('role','student').eq('status','active').order('organisation_id');
+    .select('role,organisation_id,organisations!inner(name,slug)',{count:'exact'})
+    .eq('user_id',user.id).in('role',['student','parent']).eq('status','active').order('organisation_id');
   if(error || !data || count!==data.length)redirect('/account-access');
-  const academies=studentOptions(data);
+  const academies=studentOptions(data.filter(row=>row.role==='student'));
+  const isParent=data.some(row=>row.role==='parent');
   const selected=chooseStudentAcademy(academies,user.id,(await cookies()).get(STUDENT_COOKIE)?.value);
-  return {user,academies,selected};
+  return {user,academies,selected,isParent};
 });
 
 export async function createClient(){

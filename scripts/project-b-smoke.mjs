@@ -148,3 +148,9 @@ for (const action of ['playback','progress']) {
     assert.equal(response.status,401);
   });
 }
+
+test('Signed-out family report redirects to login',async()=>{
+  const response=await local(3001,'/family?link='+fixtureId);
+  assert.equal(response.status,307);
+  assert.equal(new URL(response.headers.get('location'),'http://127.0.0.1:3001').pathname,'/login');
+});
