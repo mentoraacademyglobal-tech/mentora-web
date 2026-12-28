@@ -6,12 +6,12 @@ const db = vi.hoisted(() => ({
   rpc: vi.fn(),
   auth: { getUser: async () => ({ data: { user: { id: "student" } } }) },
 }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => db }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => db, studentSession:async()=>({selected:{id:"school"}}) }));
 const id = "11111111-1111-1111-1111-111111111111";
 const send = (completed = true) =>
   POST(
     new Request("https://example.org", {
-      method: "POST",
+      method: "POST", headers:{"x-mentora-student-academy":"school"},
       body: JSON.stringify({ seconds: 93, completed }),
     }),
     { params: Promise.resolve({ id }) },

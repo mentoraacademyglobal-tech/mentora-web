@@ -144,8 +144,7 @@ export default async function LibraryPage({
         </Surface>
       </div>
       <p className="text-xs leading-5 text-slate-text">
-        Purchased recordings and Video on Demand use the Mentora protected video player with dynamic
-        anti-piracy session watermarks.
+        Playback requires active access. Your viewer label identifies your session.
       </p>
     </div>
   );

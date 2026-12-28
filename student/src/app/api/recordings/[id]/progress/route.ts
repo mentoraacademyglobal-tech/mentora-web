@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, studentSession } from "@/lib/supabase/server";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -12,13 +12,14 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const seconds = typeof body?.seconds === "number" && Number.isFinite(body.seconds) ? Math.floor(body.seconds) : null;
   const completed = body?.completed === true;
 
-  if (seconds === null || seconds < 0 || seconds > 2147483647) return new NextResponse(null, { status: 400 });
+  if (seconds === null || seconds < 0 || seconds > 86400 || (completed && !seconds) ||
+      (body?.completed !== undefined && typeof body.completed !== "boolean"))
+    return new NextResponse(null, { status: 400 });
 
+  const { selected } = await studentSession();
+  if (!selected || request.headers.get("x-mentora-student-academy") !== selected.id)
+    return new NextResponse(null, {status:403});
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return new NextResponse(null, { status: 401 });
 
   // The RPC owns sticky completion and the single audit event. Students
   // cannot reliably read that event under the activity table's policies.

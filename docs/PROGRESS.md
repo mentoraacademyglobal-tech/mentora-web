@@ -1,8 +1,12 @@
 # M4 learning delivery in progress
 
+## M4 recording delivery and progress
+
+Cloud cleanup verified after owner-confirmed key revocation. The [M4 report](M4-LEARNING.md) covers the recording library, playback, saved progress and access checks. The Project B migration passed twice in isolation. Hosted SQL and authenticated verification remain pending.
+
 ## M4 live coursework verification
 
-Both authenticated Project B runs passed, including feedback preservation on final grading, access controls, audit counts and logout. Independent checks confirmed four banned synthetic accounts and eight suspended memberships. See the [M4 report](M4-LEARNING.md). Temporary key revocation and Cloud removal remain with the owner.
+Both authenticated Project B runs passed, including feedback preservation on final grading, access controls, audit counts and logout. Independent checks confirmed four banned synthetic accounts and eight suspended memberships. See the [M4 report](M4-LEARNING.md). Credential cleanup is recorded above.
 
 ## M4 Project B SQL verification
 

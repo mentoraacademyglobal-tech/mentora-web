@@ -2,6 +2,7 @@
 import {studentFetch} from '@/lib/studentFetch';
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { resumePosition } from "../progress";
 import ChapterBar from "./ChapterBar";
 import {
   BackIcon,
@@ -90,15 +91,6 @@ const clamp = (n: number, min: number, max: number) => Math.min(Math.max(n, min)
 const iconButton =
   "flex h-11 min-w-11 items-center justify-center rounded-xl px-2 text-white hover:bg-[#0e4455] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint";
 
-const WATERMARK_POSITIONS: { top?: string; bottom?: string; left?: string; right?: string }[] = [
-  { top: "18px", right: "24px" },
-  { bottom: "36px", left: "24px" },
-  { top: "28px", left: "28px" },
-  { bottom: "44px", right: "28px" },
-  { top: "42%", right: "32px" },
-  { top: "42%", left: "32px" },
-];
-
 // A viewer label outside the embedded player. YouTube policy prohibits overlays obscuring its player.
 function Watermark({ text }: { text: string }) {
   return (
@@ -136,27 +128,16 @@ export default function RecordingPlayer({ recordingId, title, chapters, duration
   const [rateIndex, setRateIndex] = useState(0);
   const [nativeFs, setNativeFs] = useState(false);
   const [pseudoFs, setPseudoFs] = useState(false);
-  const [wmIndex, setWmIndex] = useState(0);
-  const [liveStamp, setLiveStamp] = useState("");
-
   const immersive = nativeFs || pseudoFs;
-
-  // Drift moving watermark periodically across unobstructed quadrants
-  useEffect(() => {
-    const id = setInterval(() => {
-      setWmIndex((prev) => (prev + 1) % WATERMARK_POSITIONS.length);
-      setLiveStamp(new Date().toLocaleTimeString("en-LK", { hour12: false }));
-    }, 14000);
-    return () => clearInterval(id);
-  }, []);
-
-  const durationRef = useRef(durationHint ?? 0);
+  const played = useRef(false);
+  const pending = useRef(Promise.resolve());
+  const durationRef = useRef(0);
   const lastPayload = useRef("");
   const completedId = useRef("");
   const [syncFailed, setSyncFailed] = useState(false);
   const saveProgress = useCallback((isCompleted?: boolean) => {
     const seconds = Math.floor(timeRef.current);
-    if (seconds <= 0) return;
+    if (!played.current || !Number.isFinite(seconds) || seconds <= 0) return;
     lastSaveRef.current = performance.now();
     if (isCompleted || (durationRef.current > 0 && seconds >= durationRef.current * 0.9)) {
       completedId.current = recordingId;
@@ -165,12 +146,13 @@ export default function RecordingPlayer({ recordingId, title, chapters, duration
     const key = `${recordingId}:${seconds}:${completed}`;
     if (lastPayload.current === key) return;
     lastPayload.current = key;
-    studentFetch(`/api/recordings/${recordingId}/progress`, {
+    pending.current = pending.current.then(() => studentFetch(`/api/recordings/${recordingId}/progress`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ seconds, completed }),
       keepalive: true,
-    }).then(response => {
+      signal: AbortSignal.timeout(12000),
+    })).then(response => {
       if (!response.ok) throw new Error("Save failed");
       if (lastPayload.current === key) setSyncFailed(false);
     }).catch(() => {
@@ -218,7 +200,7 @@ export default function RecordingPlayer({ recordingId, title, chapters, duration
         await loadYouTubeApi();
         if (cancelled || !holderRef.current || !window.YT) return;
 
-        const resume = Math.max(0, Math.floor(Number(body.resume_at) || 0));
+        const resume = resumePosition(Number(body.resume_at), 0);
         holder = document.createElement("div");
         holderRef.current.appendChild(holder);
 
@@ -246,9 +228,11 @@ export default function RecordingPlayer({ recordingId, title, chapters, duration
               iframe.style.pointerEvents = "auto";
               const d = event.target.getDuration();
               if (d > 0) { durationRef.current = d; setDuration(d); }
-              setResumeAt(resume);
-              setCurrentTime(resume);
-              timeRef.current = resume;
+              const start = resumePosition(resume, d);
+              if (start !== resume) event.target.seekTo(start, true);
+              setResumeAt(start);
+              setCurrentTime(start);
+              timeRef.current = start;
               setStatus("ready");
             },
             onStateChange: (event) => {
@@ -257,6 +241,7 @@ export default function RecordingPlayer({ recordingId, title, chapters, duration
               if (state === 1) {
                 const d = event.target.getDuration();
                 if (d > 0) { durationRef.current = d; setDuration(d); }
+                played.current = true;
                 setStarted(true);
                 setEnded(false);
                 setPlaying(true);
@@ -264,6 +249,7 @@ export default function RecordingPlayer({ recordingId, title, chapters, duration
                 setPlaying(false);
                 timeRef.current = event.target.getCurrentTime() || timeRef.current;
                 if (state === 0) {
+                  timeRef.current = event.target.getDuration() || timeRef.current;
                   setEnded(true);
                   saveProgress(true);
                 } else {
@@ -292,6 +278,8 @@ export default function RecordingPlayer({ recordingId, title, chapters, duration
     return () => {
       cancelled = true;
       controller.abort();
+      saveProgress();
+      played.current = false;
       player?.destroy();
       playerRef.current = null;
       holder?.remove();
@@ -431,7 +419,7 @@ export default function RecordingPlayer({ recordingId, title, chapters, duration
   const chapterIndex = currentChapterIndex(chapters, currentTime);
   const ready = status === "ready";
   const showPill = ready && (!started || ended);
-  const pillLabel = ended ? "Watch again" : resumeAt >= 10 ? `Resume at ${formatTimestamp(resumeAt)}` : "Watch lesson";
+  const pillLabel = ended ? "Watch again" : resumeAt > 0 ? `Resume at ${formatTimestamp(resumeAt)}` : "Watch lesson";
 
   const containerClass = pseudoFs
     ? "fixed inset-0 z-50 flex flex-col"
@@ -451,28 +439,7 @@ export default function RecordingPlayer({ recordingId, title, chapters, duration
         className={`select-none bg-deep text-white ${containerClass}`}
       >
         <div className={`relative bg-[#031a21] ${immersive ? "min-h-0 flex-1" : "aspect-video"}`}>
-          {syncFailed && <button className="absolute top-2 left-2 z-20 bg-deep p-2 text-xs" onClick={() => saveProgress()}>Progress not saved. Retry</button>}
           <div ref={holderRef} className="absolute inset-0 [&_iframe]:h-full [&_iframe]:w-full" />
-
-          {/* Dynamic moving security watermark overlay across video canvas */}
-          {status === "ready" && (
-            <div
-              className="pointer-events-none absolute z-30 select-none transition-all duration-1000 ease-in-out"
-              style={{
-                top: WATERMARK_POSITIONS[wmIndex].top,
-                bottom: WATERMARK_POSITIONS[wmIndex].bottom,
-                left: WATERMARK_POSITIONS[wmIndex].left,
-                right: WATERMARK_POSITIONS[wmIndex].right,
-              }}
-              aria-hidden="true"
-            >
-              <div className="rounded-lg border border-white/10 bg-black/45 px-2.5 py-1 font-mono text-[11px] font-medium tracking-wide text-white/50 shadow-md backdrop-blur-xs">
-                <span className="mr-1.5 font-bold text-mint/70">MENTORA</span>
-                {watermark}
-                {liveStamp && <span className="ml-1.5 tabular-nums opacity-60">â€¢ {liveStamp}</span>}
-              </div>
-            </div>
-          )}
 
           {status === "loading" ? (
             <div className="absolute inset-0 z-20 flex items-center justify-center">
@@ -500,25 +467,26 @@ export default function RecordingPlayer({ recordingId, title, chapters, duration
             </div>
           ) : null}
 
+        </div>
+
+        <div className="relative shrink-0 bg-deep">
+          <Watermark text={watermark} />
+          {syncFailed && <button className="w-full p-2 text-sm underline" onClick={() => saveProgress()}>Progress not saved. Retry</button>}
           {showPill ? (
-            <div className="absolute inset-0 z-20 flex items-center justify-center">
+            <div className="flex justify-center pt-2">
               <button
                 type="button"
                 onClick={play}
-                className="flex h-14 items-center gap-3 rounded-2xl bg-mint px-7 text-base font-bold text-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className="flex h-11 items-center gap-3 rounded-2xl bg-mint px-7 text-base font-bold text-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 <PlayIcon className="h-5 w-5" />
                 {pillLabel}
               </button>
             </div>
           ) : null}
-        </div>
-
-        <div className="relative shrink-0 bg-deep">
-          <Watermark text={watermark} />
           <div className="px-3 pb-2 pt-1 sm:px-4">
             <ChapterBar duration={duration} currentTime={currentTime} chapters={chapters} onSeek={seekTo} />
-            <div className="flex items-center gap-1 sm:gap-2">
+            <div className="flex flex-wrap items-center gap-1 sm:gap-2">
               <button
                 type="button"
                 onClick={togglePlay}

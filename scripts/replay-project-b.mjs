@@ -368,6 +368,12 @@ try {
   }
   assert.deepEqual((await db.exec(await check('inventory'))).at(-1).rows[0],{...inventory,missing_functions:[]});
   console.log('M4 submissions, revisions, marking, feedback, permissions and rollback passed twice');
+  stage='M4 recording delivery';
+  const delivery=await readFile(new URL('../supabase/migrations/20261228000200_recording_delivery.sql',import.meta.url),'utf8');
+  for(let i=0;i<2;i++){
+    assert.deepEqual((await db.exec(delivery)).at(-2).rows,[{recording_delivery:true,sticky_progress:true,entitlement_scope:true,activity_audit:true,fixtures_rolled_back:true}]);
+  }
+  console.log('M4 recording delivery, progress, passes, audit and rollback passed twice');
 } catch (e) {
   console.error('Failed at',stage,e.code,e.position,e.code==='ERR_ASSERTION' ? e.stack.split('\n').at(-1) : e.message.slice(0,110));
   process.exitCode = 1;

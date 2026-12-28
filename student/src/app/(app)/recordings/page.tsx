@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { one } from "@/lib/relations";
-import { getMyClassIds, listVisibleClasses } from "@/features/classes";
-import { listRecentPublished } from "@/features/recordings";
+import { listRecentPublished, getMyProgress, progressLabel, summarizeProgress } from "@/features/recordings";
 import { PageHeader, Metric, BlankState } from "@/components/ui/StudentUI";
 import Icon from "@/components/layout/Icon";
 
@@ -13,20 +12,11 @@ export default async function RecordingsPage({ searchParams }: { searchParams: P
   const { q = "" } = await searchParams;
   const { supabase, user } = await requireUser();
 
-  const [mine, classes, entitlementsRes] = await Promise.all([
-    getMyClassIds(supabase, user.id),
-    listVisibleClasses(supabase),
-    supabase
-      .from("mm_recording_entitlements")
-      .select("recording_id")
-      .eq("student_id", user.id)
-      .is("revoked_at", null),
+  const [mineRecordings, progress] = await Promise.all([
+    listRecentPublished(supabase,user.id), getMyProgress(supabase,user.id)
   ]);
-
-  const entitledRecIds = ((entitlementsRes?.data ?? []) as { recording_id: string }[]).map((e) => e.recording_id);
-  const all = await listRecentPublished(supabase, 200, [...mine.enrolled], entitledRecIds);
-
-  const mineRecordings = all.filter((r) => mine.enrolled.has(r.class_id) || entitledRecIds.includes(r.id));
+  if (!mineRecordings || !progress) return <p role="alert">Could not load your recordings and progress. Refresh to retry.</p>;
+  const {completed,started,resume} = summarizeProgress(mineRecordings,progress);
   const filtered = mineRecordings.filter((r) =>
     `${r.title} ${one(r.classes)?.name ?? ""}`.toLowerCase().includes(q.toLowerCase()),
   );
@@ -37,20 +27,25 @@ export default async function RecordingsPage({ searchParams }: { searchParams: P
       <PageHeader
         eyebrow="LEARNING / MEDIA LIBRARY"
         title="Recordings"
-        subtitle="Revisit published lessons from your enrolled classes and entitled passes, with secure playback and dynamic session watermarks."
+        subtitle="Pick up where you left off in your classes and video passes."
         action={{ href: "/classes", label: "My classes" }}
       />
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Metric label="Available recordings" value={mineRecordings.length} detail="Published & entitled lessons" icon="video" />
-        <Metric label="Classes with videos" value={classCount} detail="Across enrolled subjects" icon="book" />
-        <Metric
-          label="My classes"
-          value={classes.filter((c) => mine.enrolled.has(c.id)).length}
-          detail="Active course access"
-          icon="school"
-        />
-        <Metric label="Playback security" value="Watermarked" detail="Moving session identity" icon="check" />
+        <Metric label="Classes with videos" value={classCount} detail="Including video passes" icon="book" />
+        <Metric label="In progress" value={started} detail="Ready to resume" icon="play" />
+        <Metric label="Completed" value={completed} detail="Across your library" icon="check" />
       </div>
+      {resume && !q && (
+        <Link className="student-hero flex flex-wrap items-center justify-between gap-4 p-6"
+          href={`/classes/${resume.class_id}/recordings/${resume.id}`}>
+          <div className="min-w-0">
+            <p className="student-kicker !text-mint">CONTINUE WATCHING</p>
+            <h2 className="mt-2 break-words text-lg font-extrabold text-white">{resume.title}</h2>
+          </div>
+          <span className="student-action student-action-primary">{progressLabel(progress.get(resume.id))} →</span>
+        </Link>
+      )}
 
       <div className="student-card p-4 sm:p-5">
         <form action="/recordings" className="flex flex-wrap items-center justify-between gap-3">
@@ -92,11 +87,11 @@ export default async function RecordingsPage({ searchParams }: { searchParams: P
               </div>
               <div className="flex flex-1 flex-col p-5">
                 <p className="text-[10px] font-bold uppercase tracking-widest text-[#0b9d75]">
-                  {one(r.classes)?.name ?? "Enrolled course"}
+                  {one(r.classes)?.name ?? "Video pass"}
                 </p>
                 <h2 className="mt-2 text-sm font-extrabold leading-6 text-ink">{r.title}</h2>
                 <div className="mt-auto flex items-center justify-between border-t border-line pt-4 text-xs font-bold text-[#0b9d75]">
-                  <span>Watch recording</span>
+                  <span>{progressLabel(progress.get(r.id))}</span>
                   <Icon name="arrow-right" className="h-4 w-4" />
                 </div>
               </div>

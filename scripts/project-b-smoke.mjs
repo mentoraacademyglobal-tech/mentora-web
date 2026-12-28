@@ -96,6 +96,8 @@ test('Signed-out Manager denies attendance reports', async()=>{
 });
 
 for (const [rpc,body] of [
+  ['get_recording_playback',{p_recording:fixtureId}],
+  ['save_recording_progress',{p_recording:fixtureId,p_seconds:1,p_completed:false}],
   ['mm_coursework',{p_org:fixtureId,p_assignment:fixtureId,p_action:'mine'}],
   ['mm_session_attendance',{p_org:fixtureId}],
   ['mm_attendance_report',{p_org:fixtureId,p_from:'2026-01-01',p_to:'2026-01-01'}]
@@ -137,3 +139,11 @@ test('Project B denies anonymous access to coursework versions', async()=>{
   assert.equal(response.status,401);
   assert.equal((await response.json()).code,'42501');
 });
+
+for (const action of ['playback','progress']) {
+  test('Signed-out Student denies recording '+action,async()=>{
+    const response=await request('http://127.0.0.1:3001/api/recordings/'+fixtureId+'/'+action,
+      action==='progress'?{method:'POST',headers:{'Content-Type':'application/json'},body:'{"seconds":12}'}:{});
+    assert.equal(response.status,401);
+  });
+}

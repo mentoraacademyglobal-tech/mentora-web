@@ -50,4 +50,20 @@ The opt-in runner now supports `python3 -B scripts/project_b_sessions.py --m4`. 
 
 Two live Chromium runs passed against Project B Auth and the hosted database using local portals. The first run (`m4-b68dd35698045fd9`) verified two answers, the revision request and a final 8/10 with feedback. The second (`m4-b00867aec9ad47e3`) used freshly rebuilt portals and added a second return before grading the same version. Both portals retained that request. The learner could see all three messages and could no longer edit. The audit contained exactly two submissions, two returns and one mark despite retries. Both runs denied finance, unassigned teacher, suspended and wrong-academy access. Both logouts passed and Project B rejected Manager session renewal before cleanup. All 13 offline runner tests passed.
 
-Independent Auth and membership reads after cleanup confirmed four banned accounts and eight suspended memberships across the two runs. The live synthetic records remain isolated for audit. Only the SQL test fixtures rolled back. Revoke the temporary Project B key, remove the Cloud binding and republish. This checkpoint covers coursework only. No production changes were made.
+Independent Auth and membership reads after cleanup confirmed four banned accounts and eight suspended memberships across the two runs. The live synthetic records remain isolated for audit. Only the SQL test fixtures rolled back. Credential cleanup is covered in the following checkpoint. This checkpoint covers coursework only. No production changes were made.
+
+## Learner progress and recording delivery
+
+The owner confirmed Supabase key revocation. Cloud reported the current published configuration and no temporary admin binding. Runtime checks found only Project B public settings and the admin preflight stopped before provisioning. The previous live run independently verified four bans and eight suspended memberships. No accounts were restored for this increment.
+
+The recording library offers the most recent unfinished lesson, counts in progress and completed lessons, and displays saved positions. Class pages use the same completion flag. Paged reads include individual passes and check current enrolment, revocation and expiry. A failed progress read shows a retry message. The player serializes saves, retries failed saves on request, saves during navigation and restarts at the beginning after reaching the end. The viewer label and custom playback buttons sit outside the embedded video.
+
+The [Project B migration](../supabase/migrations/20261228000200_recording_delivery.sql) authorizes source delivery and progress writes. It checks publication, matching academy, source availability, active membership and enrolment or a valid pass. Staff previews remain available while staff rights alone cannot create learner progress. Successful learner source requests record a view in the same transaction. The completion event remains unique after retries and rewinds. A view means a source was delivered. Completion follows the existing player rule of reaching 90% or the end and is self-reported. Neither event proves time spent watching. Unlisted YouTube links can be shared once disclosed.
+
+### Verification
+
+- Student passed 152 tests, lint, type checks and build. All 19 script tests and the inventory comparison passed.
+- The isolated Project B replay passed twice including draft, missing source, private source, enrolment, pass expiry and revocation, peer isolation, dual roles, suspension, sticky completion, audit counts, grants and fixture rollback.
+- Local Chromium with simulated player and network responses passed at 390 and 1366 pixels. Checks covered resume, failed save retry, completion, rewind, playback end, unmount and horizontal fit.
+- All 34 signed-out checks passed against Project B and local portals, including anonymous denials for both recording functions and routes. These checks ran against the existing hosted schema.
+- Pending hosted migration and authenticated recording checks. Run the full migration in Project B SQL Editor. Five true flags confirm delivery, progress, entitlement scope, activity audit and rollback. The migration commits schema changes and rolls back synthetic fixtures. Live video provider behavior remains unverified.
