@@ -64,7 +64,7 @@ class SafetyTests(unittest.TestCase):
 
     @patch.dict(sessions.os.environ, {'NEXT_PUBLIC_SUPABASE_URL': sessions.PROJECT,
         'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY':'sb_publishable_fixture',
-        'MENTORA_PROJECT_B_ADMIN_KEY':'synthetic'}, clear=True)
+        'mentora_m3_temporary':'synthetic'}, clear=True)
     @patch.object(sessions.sys, 'argv', ['test', '--m3'])
     def test_m3_failure_triggers_bans_and_suspensions(self):
         backend = LocalAdmin()
@@ -76,10 +76,12 @@ class SafetyTests(unittest.TestCase):
             return backend(method, path, body)
         with patch.object(sessions, 'admin_api', return_value=call), patch('builtins.print'), \
              patch.object(sessions, 'local_portal'), patch('playwright.sync_api.sync_playwright'), \
+             patch.object(sessions, 'browser_preflight'), \
              patch.object(sessions, 'login', return_value=(Mock(),None)), \
              patch('project_b_academics.academics',side_effect=RuntimeError('simulated failure')):
             with self.assertRaisesRegex(RuntimeError,'simulated failure'):
                 sessions.main()
+        self.assertNotIn('mentora_m3_temporary', sessions.os.environ)
         self.assertEqual(len(backend.users), 2)
         for uid, user in backend.users.items():
             self.assertTrue(user['app_metadata']['mentora_run'].startswith('m3-'))

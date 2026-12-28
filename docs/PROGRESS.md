@@ -1,5 +1,9 @@
 # M3 academic management in progress
 
+## M3 live authenticated checks passed
+
+The [M3 report](M3-ACADEMICS.md) covers successful Project B Manager and Student workflows, concurrent booking rejection, enrolment changes, attendance corrections, permissions, academy separation and logout. A browser certificate issue interrupted the first run. Both runs were cleaned up and independently checked for four bans and eight suspended memberships. The runner now accepts the temporary M3 binding and checks browser TLS before provisioning. All 11 offline tests passed. Key revocation and Cloud removal remain pending.
+
 ## Authenticated testing preparation
 
 The supplied Project B reporting results match all four migration checks. Isolated replay passed twice, all 22 signed-out checks passed and 11 offline runner tests passed. The [M3 report](M3-ACADEMICS.md) describes the new authenticated test mode. The temporary admin key was absent from the active Cloud environment, so the live journey is pending and no accounts were activated.

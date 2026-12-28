@@ -15,7 +15,8 @@ import urllib.request
 import uuid
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
-from subprocess import DEVNULL, Popen
+from subprocess import DEVNULL, Popen, run
+from tempfile import TemporaryDirectory
 
 PROJECT = 'https://xqdnmvnzrgawadooshhl.supabase.co'
 PORTS = {'student': 3131, 'manager': 3132}
@@ -266,15 +267,50 @@ def logout(manager, student, refresh, bases):
         print(kind, 'logout passed')
 
 
+@contextmanager
+def browser_environment():
+    # Use a disposable NSS store for the managed Cloud proxy. Never disable TLS
+    # verification or change the operator's normal browser trust settings.
+    certificate = os.getenv('CODEX_PROXY_CERT')
+    if not certificate:
+        yield dict(os.environ)
+        return
+    with TemporaryDirectory(prefix='mentora-browser-') as home:
+        for relative in ('.pki/nssdb', '.local/share/pki/nssdb'):
+            folder = Path(home) / relative
+            folder.mkdir(parents=True)
+            store = 'sql:' + str(folder)
+            run(['certutil', '-N', '--empty-password', '-d', store], check=True)
+            run(['certutil', '-A', '-d', store, '-n', 'CloudProxy', '-t', 'C,,',
+                 '-i', certificate], check=True)
+        yield dict(os.environ, HOME=home)
+
+
+def browser_preflight(browser, base):
+    # Detect certificate, network or public-key problems before creating users.
+    page = browser.new_page(service_workers='block')
+    try:
+        page.route('**/*', lambda route: route.continue_() if route.request.url.startswith(
+            (base+'/', PROJECT+'/')) else route.abort())
+        page.goto(base+'/login')
+        status = page.evaluate("""async ([url,key])=>(await fetch(url+'/auth/v1/settings',{
+            headers:{apikey:key},redirect:'error',signal:AbortSignal.timeout(15000)})).status""",
+            [PROJECT, os.environ['NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY']])
+        check(status == 200, 'Project B browser Auth check failed')
+    finally:
+        page.close()
+
+
 def main():
     check(os.getenv('NEXT_PUBLIC_SUPABASE_URL') == PROJECT and
           os.getenv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY','').startswith('sb_publishable_')
           and os.getenv('NEXT_PUBLIC_MENTORA_DEMO') != '1', 'Project B public settings required')
-    # Remove both Cloud binding names before starting any child process.
-    secret = os.environ.pop('MENTORA_PROJECT_B_ADMIN_KEY','')
-    temporary = os.environ.pop('mentora_m2_temporary','')
-    check(not (secret and temporary), 'Provide only one Project B admin binding')
-    secret = secret or temporary
+    # Strip all admin bindings before launching any child process.
+    bindings = [os.environ.pop(name, '') for name in (
+        'MENTORA_PROJECT_B_ADMIN_KEY', 'mentora_m2_temporary', 'mentora_m3_temporary')]
+    keys = [value for value in bindings if value.strip()]
+    check(len(keys) <= 1, 'Provide only one Project B admin binding')
+    secret = keys[0] if keys else ''
     # A Cloud proxy can replace an opaque placeholder only at the Project B
     # destination. Verify admin authority with Auth, not a local key prefix.
     check(bool(secret.strip()), 'Temporary Project B secret unavailable')
@@ -306,8 +342,10 @@ def main():
     with ExitStack() as stack:
         bases={kind:stack.enter_context(local_portal(kind)) for kind in PORTS}
         pw=stack.enter_context(sync_playwright())
-        browser=pw.chromium.launch(executable_path='/usr/bin/chromium')
+        env=stack.enter_context(browser_environment())
+        browser=pw.chromium.launch(executable_path='/usr/bin/chromium',env=env)
         stack.callback(browser.close)
+        browser_preflight(browser,bases['manager'])
         m3 = sys.argv[1:] == ['--m3']
         fx=Fixtures(call, 'm3' if m3 else 'm2')
         print('Synthetic run',fx.tag,flush=True)
@@ -333,5 +371,9 @@ if __name__=='__main__':
         main()
     except Exception as exc:
         # Browser exceptions can include field input. Never print their messages.
+        import traceback
+        for frame in traceback.extract_tb(exc.__traceback__):
+            if Path(frame.filename).name in ('project_b_sessions.py','project_b_academics.py'):
+                print(Path(frame.filename).name, frame.name, frame.lineno)
         print('Stopped:',str(exc) if type(exc) is RuntimeError else type(exc).__name__)
         sys.exit(1)

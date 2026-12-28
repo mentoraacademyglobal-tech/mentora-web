@@ -69,16 +69,30 @@ Admins, super admins and academic admins can review the selected academy. Teache
 
 The isolated Project B restore applied the migration twice and preserved the original session rows. Synthetic checks verified corrected marks, retained history, search, UTC boundaries, page totals, academy and teacher scope, denied access and rollback. Browser checks used synthetic responses at 390 and 1366 pixels and covered history, pagination, excused-only marks, filter changes and returning to the register.
 
+## Project B authenticated verification
+
+Both local portals used the live Project B Auth and REST endpoints. The read-only Auth admin and database preflight passed. The first run stopped at Manager login because Chromium did not trust the Cloud proxy CA. The runner disabled both accounts. A fresh run with the environment certificate in a temporary browser profile passed. The runner now verifies browser connectivity before provisioning users. A separate preflight confirmed that the temporary certificate store is removed afterward. TLS verification remains enabled.
+
+| Check | Live result |
+|---|---|
+| Manager and Student access | Both signed in, selected academies, switched academies and logged out. Supabase rejected the Manager refresh token before account cleanup. |
+| Enrolment and scheduling | Batch A was created, duplicate enrolment was rejected, and parallel lesson requests returned one 201 and one 409. An independent query confirmed one lesson. |
+| Student timetable | The lesson appeared, disappeared on pause, returned on explicit reactivation and stayed hidden in the other academy. |
+| Attendance | Repeating absent and correcting to late produced exactly two audit events. The report showed one late mark, including after a pause. Cancellation of a marked lesson was blocked. |
+| Permissions | Finance staff and suspended teachers were denied. An unassigned teacher had no records. The assigned teacher saw the corrected lesson in Manager. Cross-academy data remained isolated. |
+
+Project B denied the admin REST client's direct attendance table read with HTTP 403 (42501). The authenticated report provided the final mark. No extra table grants were added. A second read of the two synthetic runs verified four banned accounts and eight suspended memberships. Synthetic records remain in their isolated academies. No prior accounts were enabled. These checks cover two simultaneous requests, with no claim about sustained load or separate database connections.
+
 ## Next work
 
-1. Run the authenticated Project B checks with the temporary admin binding and verify cleanup.
-2. Verify authenticated behavior across both portals and concurrent scheduling with separate database connections. Existing lessons are not scanned for historical collisions. Shared students, rooms and meeting accounts are outside the current conflict rules.
+1. Revoke the temporary Project B admin key, remove its Cloud binding and publish the cleaned configuration.
+2. Both portals passed live testing. Separate database connection stress testing remains open. Existing lessons are not scanned for historical collisions. Shared students, rooms and meeting accounts are outside the current conflict rules.
 3. The separate Student Workspace class picker still has a 500-class limit.
 
 ## Project B reporting evidence and live test readiness
 
 The owner supplied all four success flags from the reporting migration. These match the checks for totals, scope, corrected history and fixture rollback. The isolated replay reproduced all four twice. Project B accepted its publishable key and rejected both anonymous attendance calls with permission errors. All 22 smoke checks passed, including the signed-out Manager register and report. Both local portal login pages passed the browser runner's startup checks.
 
-The active environment had no temporary admin binding. No synthetic identities were created or enabled in this session. The 11 offline runner tests include a simulated failure of the M3 journey with verification of account bans and membership suspension.
+At the preparation checkpoint the active environment had no temporary admin binding. The 11 offline runner tests include a simulated failure of the M3 journey with verification of account bans and membership suspension.
 
 With the temporary Project B secret available, run `python3 -B scripts/project_b_sessions.py --check` followed by `python3 -B scripts/project_b_sessions.py --m3` from the repository root. Use local builds configured for Project B. The runner provisions two isolated academies and two new synthetic identities. It checks overlapping submissions via concurrent HTTP requests, roster changes, corrected attendance, Student timetable visibility, permissions, academy isolation and logout. It attempts to ban both accounts, rotate their passwords and suspend all memberships in a finally block. Confirm the cleanup message even when a test fails. Synthetic academic records remain in the isolated test academies. Separate database connection stress testing is still outstanding.
