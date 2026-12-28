@@ -15,7 +15,7 @@ Manager already writes coursework to `mm_assessments`. The Student Assessments p
 
 Student lint, types, build and 134 tests passed. The isolated Project B replay verified admin publication, draft and archive visibility, suspended membership, paused enrolment, academy isolation and fixture rollback. The generated database inventory is unchanged. All 24 signed-out checks passed, including the Student assessments redirect and denial of anonymous coursework reads. Local Chromium checks at 390 and 1366 pixels used synthetic records to test instructions, time conversion, deadline links and horizontal fit.
 
-No hosted data was written. The initial read-only increment required no migration. The owner confirmed the previous temporary key was revoked and no admin binding was present. The authenticated hosted coursework journey remains unverified.
+The initial publication checks wrote no hosted data. The initial read-only increment required no migration. The owner confirmed the previous temporary key was revoked and no admin binding was present. The live checks below followed this initial checkpoint.
 
 ## Submissions and marking
 
@@ -48,4 +48,6 @@ The policy choices above are initial implementation defaults. This increment sup
 
 The opt-in runner now supports `python3 -B scripts/project_b_sessions.py --m4`. It uses local builds connected to Project B, two isolated academies and new student and staff identities. The runner checks draft visibility, class publication, submission retries, paused enrolment denial, teacher assignment, return and resubmission, stale edits, invalid scores, final feedback and audit counts. It also checks suspension, academy switching and logout. Its cleanup rotates credentials, bans both accounts and suspends all four memberships. Confirm the cleanup result even if a check fails.
 
-The current run stopped at the missing admin binding before provisioning identities. The published Cloud instance has the Project B public settings only. All 13 offline runner checks passed, including cleanup after a simulated M4 failure. Hosted authenticated verification is pending. No production changes were made.
+Two live Chromium runs passed against Project B Auth and the hosted database using local portals. The first run (`m4-b68dd35698045fd9`) verified two answers, the revision request and a final 8/10 with feedback. The second (`m4-b00867aec9ad47e3`) used freshly rebuilt portals and added a second return before grading the same version. Both portals retained that request. The learner could see all three messages and could no longer edit. The audit contained exactly two submissions, two returns and one mark despite retries. Both runs denied finance, unassigned teacher, suspended and wrong-academy access. Both logouts passed and Project B rejected Manager session renewal before cleanup. All 13 offline runner tests passed.
+
+Independent Auth and membership reads after cleanup confirmed four banned accounts and eight suspended memberships across the two runs. The live synthetic records remain isolated for audit. Only the SQL test fixtures rolled back. Revoke the temporary Project B key, remove the Cloud binding and republish. This checkpoint covers coursework only. No production changes were made.

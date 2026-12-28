@@ -9,6 +9,7 @@ def check(ok, label):
 
 def verify_history(rows, first_id, latest_id):
     check(len(rows) == 2 and first_id != latest_id, 'Expected two distinct versions')
+    check(rows[0].get('revision_feedback') == 'Include units', 'Lost revision request on final review')
     for row, expected in zip(rows, [
         (latest_id, 2, 'Second answer', 'marked', 8, 'Strong reasoning'),
         (first_id, 1, 'First answer', 'returned', None, 'Show your steps'),
@@ -95,6 +96,10 @@ def coursework(manager, student, bases, fx, select):
 
     manager.get_by_text('Reload submissions').click()
     review = manager.locator('article').filter(has_text='Second answer')
+    # Finalizing a returned version without another submission must preserve its request.
+    review.locator('textarea').fill('Include units')
+    review.get_by_text('Return for revision').click()
+    review.get_by_text('Revision requested').wait_for()
     review.locator('textarea').fill(mark['feedback'])
     review.locator('input[type=number]').fill('8')
     def confirm(dialog):
@@ -105,6 +110,7 @@ def coursework(manager, student, bases, fx, select):
     manager.once('dialog', confirm)
     review.get_by_text('Publish final review').click()
     review.get_by_text('Final review published', exact=False).first.wait_for()
+    review.get_by_text('Earlier revision request · Include units').wait_for()
     check(api(manager, 'coursework', 200, mark)['saved'], 'Review retry failed')
     api(student, 'coursework', 409, dict(assignment=assignment,version=latest_id,answer='After marking'))
     verify_history(api(student, query)['rows'],first_id,latest_id)
@@ -112,11 +118,11 @@ def coursework(manager, student, bases, fx, select):
     card.get_by_text('My work and feedback', exact=True).click()
     card.get_by_text('Score 8 / 10').wait_for()
     check(card.locator('textarea').count()==0 and all(text in card.inner_text() for text in
-          ['Show your steps','Strong reasoning','This mark is final.']), 'Incomplete learner feedback')
+          ['Show your steps','Earlier revision request','Include units','Strong reasoning','This mark is final.']), 'Incomplete learner feedback')
     events = fx.call('GET', '/rest/v1/mm_audit_logs?select=action&organisation_id=eq.'+first+
                      '&entity_id=in.('+first_id+','+latest_id+')')
     check(sorted(row['action'] for row in events) ==
-          ['coursework_marked','coursework_returned','coursework_submitted','coursework_submitted'],
+          ['coursework_marked','coursework_returned','coursework_returned','coursework_submitted','coursework_submitted'],
           'Unexpected coursework audit trail')
     fx.change('manager', status='suspended')
     api(manager, query, 403)
@@ -126,4 +132,4 @@ def coursework(manager, student, bases, fx, select):
         select(page, bases[kind], kind, second)
         api(page, query, 403)
         api(page, query, 403, academy=second)
-    print('Final review, both feedback messages, audit, suspension and academy isolation passed', flush=True)
+    print('Final review, all three feedback messages, audit, suspension and academy isolation passed', flush=True)

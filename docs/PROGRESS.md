@@ -1,8 +1,12 @@
 # M4 learning delivery in progress
 
+## M4 live coursework verification
+
+Both authenticated Project B runs passed, including feedback preservation on final grading, access controls, audit counts and logout. Independent checks confirmed four banned synthetic accounts and eight suspended memberships. See the [M4 report](M4-LEARNING.md). Temporary key revocation and Cloud removal remain with the owner.
+
 ## M4 Project B SQL verification
 
-All five supplied coursework flags matched the migration and the isolated replay passed twice. All 30 signed-out checks and 13 offline runner tests passed. The [M4 report](M4-LEARNING.md) describes the live authenticated runner. Its preflight stopped before provisioning because the temporary Project B binding was absent.
+All five supplied coursework flags matched the migration and the isolated replay passed twice. All 30 signed-out checks and 13 offline runner tests passed. The [M4 report](M4-LEARNING.md) describes the live authenticated runner. The initial preflight stopped before provisioning because the temporary Project B binding was absent.
 
 ## Coursework submissions and teacher feedback
 

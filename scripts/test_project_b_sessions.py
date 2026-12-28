@@ -65,12 +65,12 @@ class SafetyTests(unittest.TestCase):
 
     def test_m4_history_requires_both_revisions_and_feedback(self):
         latest = dict(id='new', revision=2, answer='Second answer', state='marked',
-                      score=8, feedback='Strong reasoning')
+                      score=8, feedback='Strong reasoning', revision_feedback='Include units')
         first = dict(id='old', revision=1, answer='First answer', state='returned',
                      score=None, feedback='Show your steps')
         verify_history([latest, first], 'old', 'new')
         for invalid in ([latest], [first,latest], [dict(latest,score=9),first],
-                        [latest,dict(first,feedback=None)], [latest,latest]):
+                        [dict(latest,revision_feedback=None),first], [latest,dict(first,feedback=None)], [latest,latest]):
             with self.assertRaises(RuntimeError):
                 verify_history(invalid,'old','new')
 
