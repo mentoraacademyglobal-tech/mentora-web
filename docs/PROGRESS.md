@@ -1,4 +1,8 @@
-# M3 academic management in progress
+# M3 academic management
+
+## Engineering checks complete, temporary key cleanup pending
+
+The [M3 report](M3-ACADEMICS.md) records the paginated class picker, linked class labels, the 526-class browser test, and 160 competing submissions over eight isolated PostgreSQL connections. The Project B authenticated run passed again and verified two account bans and four suspended memberships. Manager build, lint, types, 139 Manager tests, 19 script tests, 11 offline runner tests and the isolated restore passed. Revoke the remaining temporary admin key and remove its Cloud binding. No merge or production release.
 
 ## M3 live authenticated checks passed
 

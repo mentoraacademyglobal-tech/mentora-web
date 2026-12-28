@@ -1,6 +1,7 @@
 'use client';
 import {managerFetch} from '@/lib/managerFetch';
 
+import StudentClassPicker from './StudentClassPicker';
 import AccessibleDialog from './ui/AccessibleDialog';
 import Link from 'next/link';
 import {useCallback, useEffect, useState} from 'react';
@@ -60,16 +61,10 @@ type Enrolment = {
   id: string;
   class_id: string;
   class_name: string;
+  available: boolean;
   status: 'active' | 'paused' | 'left';
   started_on: string;
   ended_on: string | null;
-};
-
-type Klass = {
-  status: string;
-  id: string;
-  name: string;
-  term: string | null;
 };
 
 type Invoice = {
@@ -161,7 +156,6 @@ type StudentPayload = {
   membership: Membership | null;
   registration: Registration | null;
   enrolments: Enrolment[];
-  classes: Klass[];
   invoices: Invoice[];
   points: RewardAccount;
   coins: RewardAccount;
@@ -223,7 +217,6 @@ export default function StudentWorkspace({id}: {id: string}) {
   const [address, setAddress] = useState('');
 
   // Enrollment form
-  const [enrollClassId, setEnrollClassId] = useState('');
 
   // Account status reason
   const [accountStatus, setAccountStatus] = useState<string>('active');
@@ -340,9 +333,6 @@ export default function StudentWorkspace({id}: {id: string}) {
   }
 
   if(limited)return <SpecialistView record={limited}/>;
-  const takenClassIds = new Set(data?.enrolments.map(e => e.class_id) ?? []);
-  const closedClasses = new Set(data?.classes.filter(c => !['active','published'].includes(c.status)).map(c => c.id));
-  const availableClasses = data?.classes.filter(c => !closedClasses.has(c.id) && !takenClassIds.has(c.id)) ?? [];
   const activeStudent = data?.membership?.status === 'active';
 
   const tabs: {id: TabKey; label: string; count?: number}[] = [
@@ -810,37 +800,8 @@ export default function StudentWorkspace({id}: {id: string}) {
               </div>
 
               {!activeStudent && <p role="status">An active student membership is required to enrol or reactivate.</p>}
-              {activeStudent && availableClasses.length===0 && <p role="status">No new classes available. Review existing enrolments below.</p>}
-              {activeStudent && availableClasses.length>0 && <form
-                className="sw-enroll"
-                onSubmit={e => {
-                  e.preventDefault();
-                  if (enrollClassId) {
-                    void act({action: 'enroll', class_id: enrollClassId}, 'Student enrolled successfully.');
-                    setEnrollClassId('');
-                  }
-                }}
-              >
-                <div className="form-field">
-                  <label htmlFor="sw-class-select">Select a class</label>
-                  <select
-                    id="sw-class-select"
-                    required
-                    value={enrollClassId}
-                    onChange={e => setEnrollClassId(e.target.value)}
-                  >
-                    <option value="">Choose a class from your academy…</option>
-                    {availableClasses.map(c => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}{c.term ? ` (${c.term})` : ''}
-                        </option>
-                      ))}
-                  </select>
-                </div>
-                <button type="submit" className="btn btn-primary" disabled={saving || !enrollClassId}>
-                  Enrol student
-                </button>
-              </form>}
+              {activeStudent && <StudentClassPicker key={id} id={id} saving={saving}
+                onEnrol={class_id=>act({action:'enroll',class_id},'Student enrolled successfully.')}/>}
 
               <div className="table-overflow">
                 <table className="data-table">
@@ -865,8 +826,8 @@ export default function StudentWorkspace({id}: {id: string}) {
                           <td>{e.ended_on || '—'}</td>
                           <td>
                             <div className="sw-row-actions">
-                              {e.status !== 'active' && closedClasses.has(e.class_id) && <span>Class unavailable</span>}
-                              {e.status !== 'active' && !closedClasses.has(e.class_id) && (
+                              {e.status !== 'active' && !e.available && <span>Class unavailable</span>}
+                              {e.status !== 'active' && e.available && (
                                 <button
                                   className="btn btn-outline btn-small"
                                   disabled={saving || !activeStudent}

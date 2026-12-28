@@ -83,11 +83,15 @@ Both local portals used the live Project B Auth and REST endpoints. The read-onl
 
 Project B denied the admin REST client's direct attendance table read with HTTP 403 (42501). The authenticated report provided the final mark. No extra table grants were added. A second read of the two synthetic runs verified four banned accounts and eight suspended memberships. Synthetic records remain in their isolated academies. No prior accounts were enabled. These checks cover two simultaneous requests, with no claim about sustained load or separate database connections.
 
-## Next work
+## Large academies and concurrent scheduling
 
-1. Revoke the temporary Project B admin key, remove its Cloud binding and publish the cleaned configuration.
-2. Both portals passed live testing. Separate database connection stress testing remains open. Existing lessons are not scanned for historical collisions. Shared students, rooms and meeting accounts are outside the current conflict rules.
-3. The separate Student Workspace class picker still has a 500-class limit.
+The Student Workspace class picker searches class names and batch terms within the selected academy. It pages eligible classes 25 at a time in name and ID order, excluding existing enrolments of every status before paging. Enrolment and invoice labels now come from their linked class, so display and reactivation eligibility are independent of the picker page. This change needs no new database migration.
+
+With 526 synthetic classes, local Chromium at 390 and 1366 pixels reached page 21, searched for the final batch, cleared an earlier selection and submitted the intended class. Manager lint, type checking, build and 139 tests passed. All 19 script tests and 11 offline runner checks passed. The isolated Project B replay passed after extracting the shared platform fixtures.
+
+The separate [concurrency test](../scripts/project-b-concurrency.mjs) ran against a temporary PostgreSQL 17.12 cluster on a private Unix socket. It verified the four supplied Project B migration checksums and applied the M2 and M3 migrations. Eight distinct database connections competed over 20 time slots, alternating same-class and shared-teacher conflicts. Exactly 20 writes succeeded and 140 returned the expected conflict. A teacher assignment waiting on another transaction saw the newly committed schedule and was rejected. An adjacent session succeeded. This is a bounded concurrency test. It does not measure hosted capacity.
+
+To repeat locally, use a non-root account with PostgreSQL 17 tools on PATH and the Node pg driver available to the script (tested with pg 8.23.1). Run `node scripts/project-b-concurrency.mjs /path/to/private-project-b.csv`. Keep the export outside Git. The script shuts down its own cluster and removes its temporary directory.
 
 ## Project B reporting evidence and live test readiness
 
@@ -95,4 +99,10 @@ The owner supplied all four success flags from the reporting migration. These ma
 
 At the preparation checkpoint the active environment had no temporary admin binding. The 11 offline runner tests include a simulated failure of the M3 journey with verification of account bans and membership suspension.
 
-With the temporary Project B secret available, run `python3 -B scripts/project_b_sessions.py --check` followed by `python3 -B scripts/project_b_sessions.py --m3` from the repository root. Use local builds configured for Project B. The runner provisions two isolated academies and two new synthetic identities. It checks overlapping submissions via concurrent HTTP requests, roster changes, corrected attendance, Student timetable visibility, permissions, academy isolation and logout. It attempts to ban both accounts, rotate their passwords and suspend all memberships in a finally block. Confirm the cleanup message even when a test fails. Synthetic academic records remain in the isolated test academies. Separate database connection stress testing is still outstanding.
+With the temporary Project B secret available, run `python3 -B scripts/project_b_sessions.py --check` followed by `python3 -B scripts/project_b_sessions.py --m3` from the repository root. Use local builds configured for Project B. The runner provisions two isolated academies and two new synthetic identities. It checks overlapping submissions via concurrent HTTP requests, roster changes, corrected attendance, Student timetable visibility, permissions, academy isolation and logout. It attempts to ban both accounts, rotate their passwords and suspend all memberships in a finally block. Confirm the cleanup message even when a test fails. Synthetic academic records remain in the isolated test academies. See the isolated PostgreSQL results above for the separate connection checks.
+
+## Final M3 verification
+
+Live run `m3-975d6d29efdbf8ab` passed on the local portals connected to Project B. Batch search returned the intended class. The admin workspace displayed its name and eligibility after enrolment. Active and paused enrolments were excluded from new options. Duplicate protection, parallel booking, timetable changes, attendance history, teacher permissions, academy switching and logout passed again. Supabase rejected Manager session renewal. Both new accounts were banned and all four memberships were verified suspended. Synthetic academic records remain isolated in their test academies.
+
+The two remaining engineering checks from the previous checkpoint passed. The temporary admin key was active during testing. Revoke it in Project B and remove the Cloud binding before final credential sign-off. No production release or merge is included.

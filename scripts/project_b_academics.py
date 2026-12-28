@@ -35,7 +35,14 @@ def academics(manager, student, bases, fx, select):
     check(course['term'] == 'Batch A' and course['organisation_id'] == first, 'Invalid class scope')
     course_id = str(uuid.UUID(course['id']))
     enrol = dict(student_id=learner, class_id=course_id)
+    workspace = 'student-workspace/'+learner
+    picker = workspace+'?picker=classes&page=1&search=Batch%20A'
+    check(api(picker) == {'rows':[dict(id=course_id,name='M3 Physics',term='Batch A')], 'more':False},
+          'Class search failed')
     enrolled = api('enrollments', 201, enrol)
+    check(api(picker)['rows'] == [], 'Existing class offered for duplicate enrolment')
+    entry, = api(workspace)['enrolments']
+    check(entry['class_name']=='M3 Physics' and entry['available'], 'Class label unavailable')
     edit = 'enrollments/'+str(uuid.UUID(enrolled['id']))
     api('enrollments', 409, enrol)
     now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
@@ -76,6 +83,8 @@ def academics(manager, student, bases, fx, select):
     api('lessons/'+session, 409, {'status':'cancelled'}, 'PATCH')
     api(edit, 200, {'status':'paused'}, 'PATCH')
     api('enrollments', 409, enrol)
+    check(api(picker)['rows'] == [], 'Paused class offered for duplicate enrolment')
+    print('Batch search, class label and enrolment exclusions passed',flush=True)
     schedule(False)
     check(api(roster) == [], 'Paused learner on roster')
     api(register, 403, dict(session=session, student=learner, mark='present'))

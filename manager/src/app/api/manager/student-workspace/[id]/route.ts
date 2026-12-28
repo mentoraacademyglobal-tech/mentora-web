@@ -80,13 +80,40 @@ async function context(id: string, action: 'read' | 'write' = 'read') {
   return {error: null, auth: ctx.auth, member};
 }
 
-export async function GET(_request: NextRequest, {params}: {params: Promise<{id: string}>}) {
+export async function GET(request: NextRequest, {params}: {params: Promise<{id: string}>}) {
   const {id} = await params;
   const ctx = await context(id);
   if (ctx.error || !ctx.auth) return ctx.error!;
 
   const sb = ctx.auth.supabase;
   const org = ctx.auth.organisationId!;
+
+  if(request.nextUrl.searchParams.has('picker')){
+    if(!canAccess(ctx.auth.role,'students','write') || !canAccess(ctx.auth.role,'enrollments','write')){
+      return NextResponse.json({error:'Enrolment access required'},{status:403});
+    }
+    if(ctx.member.status!=='active')return NextResponse.json({error:'Active student required'},{status:409});
+    const input=z.object({
+      picker:z.literal('classes'),search:z.string().trim().max(100).default(''),
+      page:z.string().regex(/^\d+$/).default('1').transform(Number).pipe(z.number().min(1).max(100000))
+    }).strict().safeParse(Object.fromEntries(request.nextUrl.searchParams));
+    if(!input.success)return NextResponse.json({error:'Invalid class filters'},{status:400});
+    const {search,page}=input.data;
+    // Exclude all existing enrolments before pagination, including paused and left.
+    let query=sb.from('classes').select('id,name,term,existing:enrolments()')
+      .eq('organisation_id',org).in('status',['active','published'])
+      .eq('existing.organisation_id',org).eq('existing.student_id',id).is('existing',null);
+    if(search){
+      const escaped=search.replace(/[\\%_*]/g,'\\$&').replace(/[\\"]/g,'\\$&');
+      query=query.or(`name.ilike."%${escaped}%",term.ilike."%${escaped}%"`);
+    }
+    const start=(page-1)*25;
+    const {data,error}=await query.order('name').order('id').range(start,start+25);
+    if(error)return NextResponse.json({error:'Unable to load available classes'},{status:503});
+    const rows=data??[];
+    return NextResponse.json({rows:rows.slice(0,25).map(({id,name,term})=>({id,name,term})),more:rows.length>25},
+      {headers:{'Cache-Control':'private, no-store'}});
+  }
 
   // Student-directory read access alone must never load the full admin record.
   if(!canAccess(ctx.auth.role,'students','write')){
@@ -118,10 +145,9 @@ export async function GET(_request: NextRequest, {params}: {params: Promise<{id:
   }
 
   // 1. Fetch core student identity & enrollment data
-  const [profileRes, enrolRes, classRes, regRes] = await Promise.all([
+  const [profileRes, enrolRes, regRes] = await Promise.all([
     sb.from('profiles').select('id, full_name, email, phone, created_at').eq('id', id).maybeSingle(),
-    sb.from('enrolments').select('id, class_id, status, started_on, ended_on').eq('student_id', id).eq('organisation_id', org).order('started_on', {ascending: false}),
-    sb.from('classes').select('id, name, term, status').eq('organisation_id', org).order('name').limit(500),
+    sb.from('enrolments').select('id, class_id, status, started_on, ended_on, classes(name,status)').eq('classes.organisation_id',org).eq('student_id', id).eq('organisation_id', org).order('started_on', {ascending: false}),
     sb.from('student_registration_details')
       .select('first_name, last_name, date_of_birth, gender, district, grade, medium, school, guardian_phone, address, referral, created_at')
       .eq('organisation_id', org)
@@ -129,17 +155,14 @@ export async function GET(_request: NextRequest, {params}: {params: Promise<{id:
       .maybeSingle(),
   ]);
 
-  for (const [section, result] of Object.entries({profile:profileRes,enrolments:enrolRes,classes:classRes,registration:regRes})) {
+  for (const [section, result] of Object.entries({profile:profileRes,enrolments:enrolRes,registration:regRes})) {
     if(result.error)return NextResponse.json({error:`Unable to load ${section}`},{status:400});
   }
-
-  const classes = classRes.data ?? [];
-  const classNameMap = new Map(classes.map(c => [c.id, c.name]));
 
   // 2. Safely query extended tables (rewards, invoices, activity, exams, report cards) without crashing if empty/optional
   const [invoicesRes, pointsRes, coinsRes, txRes, activityRes, examsRes, reportCardsRes] = await Promise.all([
     sb.from('mm_invoices')
-      .select('id, invoice_no, course_id, amount, payment_method, payment_proof_path, status, rejection_reason, created_at')
+      .select('id, invoice_no, course_id, amount, payment_method, payment_proof_path, status, rejection_reason, created_at, classes(name)').eq('classes.organisation_id',org)
       .eq('student_id', id)
       .eq('organisation_id', org)
       .order('created_at', {ascending: false})
@@ -185,9 +208,9 @@ export async function GET(_request: NextRequest, {params}: {params: Promise<{id:
   }
 
   // Enrich invoices with class names
-  const invoices = (invoicesRes.data ?? []).map(inv => ({
+  const invoices = (invoicesRes.data ?? []).map(({classes,...inv}) => ({
     ...inv,
-    course_name: inv.course_id ? classNameMap.get(inv.course_id) ?? 'Course' : 'General Academy',
+    course_name: inv.course_id ? (Array.isArray(classes)?classes[0]:classes)?.name ?? 'Course' : 'General Academy',
   }));
 
   // Format exam attempts
@@ -209,11 +232,11 @@ export async function GET(_request: NextRequest, {params}: {params: Promise<{id:
     profile: profileRes.data,
     membership: ctx.member,
     registration: regRes.data ?? null,
-    enrolments: (enrolRes.data ?? []).map(e => ({
-      ...e,
-      class_name: classNameMap.get(e.class_id) ?? 'Class record',
-    })),
-    classes,
+    enrolments: (enrolRes.data ?? []).map(({classes,...e}) => {
+      const course=Array.isArray(classes)?classes[0]:classes;
+      return {...e,class_name:course?.name ?? 'Class record',
+        available:!!course && ['active','published'].includes(course.status)};
+    }),
     invoices,
     points: pointsRes.data ?? {balance: 0},
     coins: coinsRes.data ?? {balance: 0},
