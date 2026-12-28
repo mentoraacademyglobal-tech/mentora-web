@@ -5,6 +5,7 @@ import uuid
 from unittest.mock import MagicMock, Mock, patch
 import project_b_sessions as sessions
 from project_b_academics import validate_report
+from project_b_coursework import verify_history
 
 
 class LocalAdmin:
@@ -62,11 +63,32 @@ class SafetyTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'totals'):
             validate_report(report, 'learner', 'course')
 
+    def test_m4_history_requires_both_revisions_and_feedback(self):
+        latest = dict(id='new', revision=2, answer='Second answer', state='marked',
+                      score=8, feedback='Strong reasoning')
+        first = dict(id='old', revision=1, answer='First answer', state='returned',
+                     score=None, feedback='Show your steps')
+        verify_history([latest, first], 'old', 'new')
+        for invalid in ([latest], [first,latest], [dict(latest,score=9),first],
+                        [latest,dict(first,feedback=None)], [latest,latest]):
+            with self.assertRaises(RuntimeError):
+                verify_history(invalid,'old','new')
+
+    @patch.dict(sessions.os.environ, {'NEXT_PUBLIC_SUPABASE_URL': sessions.PROJECT,
+        'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY':'sb_publishable_fixture',
+        'mentora_m4_temporary':'synthetic'}, clear=True)
+    @patch.object(sessions.sys, 'argv', ['test', '--m4'])
+    def test_m4_failure_triggers_bans_and_suspensions(self):
+        self.check_run_failure('m4','project_b_coursework.coursework')
+
     @patch.dict(sessions.os.environ, {'NEXT_PUBLIC_SUPABASE_URL': sessions.PROJECT,
         'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY':'sb_publishable_fixture',
         'mentora_m3_temporary':'synthetic'}, clear=True)
     @patch.object(sessions.sys, 'argv', ['test', '--m3'])
     def test_m3_failure_triggers_bans_and_suspensions(self):
+        self.check_run_failure('m3','project_b_academics.academics')
+
+    def check_run_failure(self, milestone, journey):
         backend = LocalAdmin()
         def call(method, path, body=None):
             if path.startswith('/auth/v1/admin/users?'):
@@ -78,13 +100,13 @@ class SafetyTests(unittest.TestCase):
              patch.object(sessions, 'local_portal'), patch('playwright.sync_api.sync_playwright'), \
              patch.object(sessions, 'browser_preflight'), \
              patch.object(sessions, 'login', return_value=(Mock(),None)), \
-             patch('project_b_academics.academics',side_effect=RuntimeError('simulated failure')):
+             patch(journey,side_effect=RuntimeError('simulated failure')):
             with self.assertRaisesRegex(RuntimeError,'simulated failure'):
                 sessions.main()
-        self.assertNotIn('mentora_m3_temporary', sessions.os.environ)
+        self.assertNotIn('mentora_'+milestone+'_temporary', sessions.os.environ)
         self.assertEqual(len(backend.users), 2)
         for uid, user in backend.users.items():
-            self.assertTrue(user['app_metadata']['mentora_run'].startswith('m3-'))
+            self.assertTrue(user['app_metadata']['mentora_run'].startswith(milestone+'-'))
             self.assertTrue(user['banned_until'])
             self.assertEqual([r['status'] for r in backend.members[uid]], ['suspended']*2)
 

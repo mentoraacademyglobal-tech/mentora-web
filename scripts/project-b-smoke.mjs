@@ -96,6 +96,7 @@ test('Signed-out Manager denies attendance reports', async()=>{
 });
 
 for (const [rpc,body] of [
+  ['mm_coursework',{p_org:fixtureId,p_assignment:fixtureId,p_action:'mine'}],
   ['mm_session_attendance',{p_org:fixtureId}],
   ['mm_attendance_report',{p_org:fixtureId,p_from:'2026-01-01',p_to:'2026-01-01'}]
 ]) {
@@ -128,3 +129,11 @@ for(const [port,portal,status] of [[3000,'manager',403],[3001,'student',401]]){
     });
   }
 }
+
+test('Project B denies anonymous access to coursework versions', async()=>{
+  const response=await request(project+'/rest/v1/mm_coursework_versions?select=id&limit=1',{
+    headers:{apikey:key}
+  });
+  assert.equal(response.status,401);
+  assert.equal((await response.json()).code,'42501');
+});

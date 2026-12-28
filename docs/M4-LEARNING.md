@@ -19,7 +19,7 @@ No hosted data was written. The initial read-only increment required no migratio
 
 ## Submissions and marking
 
-The [Project B migration](../supabase/migrations/20261228000100_coursework.sql) adds private versioned coursework and an authenticated database function. Run the entire file in Project B before testing the updated portals. Expect submissions, resubmissions, marking_and_feedback, access_controls and fixtures_rolled_back to be true. The migration commits the schema and rolls back its synthetic fixtures. No existing assignments are rewritten.
+The [Project B migration](../supabase/migrations/20261228000100_coursework.sql) adds private versioned coursework and an authenticated database function. The owner supplied all five success flags from the Project B run, covering submissions, resubmissions, marking and feedback, access controls and rollback. The migration commits the schema and rolls back its synthetic fixtures. No existing assignments are rewritten.
 
 ### Student
 
@@ -41,4 +41,11 @@ The policy choices above are initial implementation defaults. This increment sup
 - The private Project B replay applied the new migration twice. Tests covered student ownership, peer isolation, teacher assignment, suspension, wrong academy, late work, stale submissions, score bounds, retries, privacy, audit counts and rollback.
 - Ten simultaneous marking and resubmission races on separate PostgreSQL 17.12 connections each accepted one write. Each result preserved the correct answer and grade.
 - Local Chromium at 390 and 1366 pixels exercised both components with a test adapter to the isolated database. The learner submitted, received a revision request, resubmitted, received 8/10 with final feedback and could no longer edit. The adapter bypassed hosted sign-in. Route tests separately checked permissions and input validation.
-- Hosted migration application and the authenticated Project B portal journey remain pending. No admin secret was provisioned for this work. No production changes were made.
+- The hosted migration result matches the expected SQL output. The success marker is set after the synthetic fixture rollback checks. The schema changes persist. The isolated replay reproduced all five flags twice.
+- All 30 signed-out checks passed, including explicit Project B permission denials for the coursework function and private version table. The browser reached Project B Auth and both local login pages. Repeating the isolated browser and concurrency checks passed.
+
+## Live authenticated checks
+
+The opt-in runner now supports `python3 -B scripts/project_b_sessions.py --m4`. It uses local builds connected to Project B, two isolated academies and new student and staff identities. The runner checks draft visibility, class publication, submission retries, paused enrolment denial, teacher assignment, return and resubmission, stale edits, invalid scores, final feedback and audit counts. It also checks suspension, academy switching and logout. Its cleanup rotates credentials, bans both accounts and suspends all four memberships. Confirm the cleanup result even if a check fails.
+
+The current run stopped at the missing admin binding before provisioning identities. The published Cloud instance has the Project B public settings only. All 13 offline runner checks passed, including cleanup after a simulated M4 failure. Hosted authenticated verification is pending. No production changes were made.

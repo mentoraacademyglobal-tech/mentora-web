@@ -1,8 +1,12 @@
 # M4 learning delivery in progress
 
+## M4 Project B SQL verification
+
+All five supplied coursework flags matched the migration and the isolated replay passed twice. All 30 signed-out checks and 13 offline runner tests passed. The [M4 report](M4-LEARNING.md) describes the live authenticated runner. Its preflight stopped before provisioning because the temporary Project B binding was absent.
+
 ## Coursework submissions and teacher feedback
 
-The [M4 report](M4-LEARNING.md) covers versioned text submissions, return for revision, final grading and feedback. The migration passed twice in isolation and ten concurrent marking and resubmission tests passed. Both portal builds, lint and types passed with 152 Manager tests, 145 Student tests, 28 signed-out checks and mobile and desktop component journeys. The Project B SQL migration and hosted authenticated verification remain pending.
+The [M4 report](M4-LEARNING.md) covers versioned text submissions, return for revision, final grading and feedback. The migration passed twice in isolation and ten concurrent marking and resubmission tests passed. Both portal builds, lint and types passed with 152 Manager tests, 145 Student tests, 28 signed-out checks and mobile and desktop component journeys. The subsequent checkpoint covers Project B SQL verification.
 
 ## Initial coursework publication
 

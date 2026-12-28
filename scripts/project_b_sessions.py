@@ -1,4 +1,4 @@
-"""Opt-in Project B browser checks. Run from the repository root with --run (M2) or --m3.
+"""Opt-in Project B browser checks. Run from the repository root with --run (M2), --m3 or --m4.
 
 Use clean, local Next builds. Never pass admin credentials to a portal, Chromium
 or a command argument. Only the new run's synthetic IDs can be changed.
@@ -307,7 +307,7 @@ def main():
           and os.getenv('NEXT_PUBLIC_MENTORA_DEMO') != '1', 'Project B public settings required')
     # Strip all admin bindings before launching any child process.
     bindings = [os.environ.pop(name, '') for name in (
-        'MENTORA_PROJECT_B_ADMIN_KEY', 'mentora_m2_temporary', 'mentora_m3_temporary')]
+        'MENTORA_PROJECT_B_ADMIN_KEY', 'mentora_m2_temporary', 'mentora_m3_temporary', 'mentora_m4_temporary')]
     keys = [value for value in bindings if value.strip()]
     check(len(keys) <= 1, 'Provide only one Project B admin binding')
     secret = keys[0] if keys else ''
@@ -317,7 +317,7 @@ def main():
     for name in ['DEBUG','PWDEBUG','GH_TOKEN','GITHUB_TOKEN']:
         os.environ.pop(name,None)
     call = admin_api(secret)
-    check(sys.argv[1:] in (['--check'], ['--run'], ['--m3']), 'Use --check, --run or --m3')
+    check(sys.argv[1:] in (['--check'], ['--run'], ['--m3'], ['--m4']), 'Use --check, --run, --m3 or --m4')
     marker='preflight-'+secrets.token_hex(12)
     try:
         auth=call('GET','/auth/v1/admin/users?page=1&per_page=1&filter='+marker)
@@ -346,16 +346,19 @@ def main():
         browser=pw.chromium.launch(executable_path='/usr/bin/chromium',env=env)
         stack.callback(browser.close)
         browser_preflight(browser,bases['manager'])
-        m3 = sys.argv[1:] == ['--m3']
-        fx=Fixtures(call, 'm3' if m3 else 'm2')
+        milestone = {'--run':'m2','--m3':'m3','--m4':'m4'}[sys.argv[1]]
+        fx=Fixtures(call, milestone)
         print('Synthetic run',fx.tag,flush=True)
         try:
             fx.create()
-            if m3:
-                from project_b_academics import academics
+            if milestone in ('m3','m4'):
+                if milestone=='m4':
+                    from project_b_coursework import coursework as run_checks
+                else:
+                    from project_b_academics import academics as run_checks
                 student, _ = login(browser, bases['student'], 'student', fx.users['student'], fx.orgs[0])
                 manager, refresh = login(browser, bases['manager'], 'manager', fx.users['manager'], fx.orgs[0])
-                academics(manager, student, bases, fx, select)
+                run_checks(manager, student, bases, fx, select)
                 logout(manager, student, refresh, bases)
             else:
                 journey(browser,bases,fx)
@@ -373,7 +376,7 @@ if __name__=='__main__':
         # Browser exceptions can include field input. Never print their messages.
         import traceback
         for frame in traceback.extract_tb(exc.__traceback__):
-            if Path(frame.filename).name in ('project_b_sessions.py','project_b_academics.py'):
+            if Path(frame.filename).name in ('project_b_sessions.py','project_b_academics.py','project_b_coursework.py'):
                 print(Path(frame.filename).name, frame.name, frame.lineno)
         print('Stopped:',str(exc) if type(exc) is RuntimeError else type(exc).__name__)
         sys.exit(1)
