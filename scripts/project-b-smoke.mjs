@@ -49,7 +49,7 @@ test('Manager dashboard redirects to login, including streamed redirects', async
   assert.equal(r.status, 200);
   assert.ok((await r.text()).includes('NEXT_REDIRECT;replace;/login;307;'));
 });
-for (const page of ['dashboard', 'messages', 'profile']) {
+for (const page of ['dashboard', 'messages', 'profile', 'assessments']) {
   test('Student login preserves return path for ' + page, async () => {
     const r = await local(3001, '/' + page);
     assert.equal(r.status, 307);
@@ -109,3 +109,11 @@ for (const [rpc,body] of [
     assert.match(error.message,new RegExp('permission denied for function '+rpc));
   });
 }
+
+test('Project B blocks signed-out coursework reads', async()=>{
+  const response=await request(project+'/rest/v1/mm_assessments?select=id&limit=1',{
+    headers:{apikey:key}
+  });
+  assert.equal(response.status,401);
+  assert.equal((await response.json()).code,'42501');
+});

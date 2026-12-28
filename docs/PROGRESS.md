@@ -1,3 +1,7 @@
+# M4 learning delivery in progress
+
+The [M4 checkpoint](M4-LEARNING.md) connects published coursework to Student Assessments and class pages. Student lint, type checking, build, 134 tests, 24 signed-out checks, isolated database replay and synthetic browser checks passed. Hosted authenticated coursework testing and submissions remain open. M3 closed at [a363bd9](https://github.com/mentoraacademyglobal-tech/mentora-web/actions/runs/52229507956).
+
 # M3 academic management
 
 ## M3 staging sign-off

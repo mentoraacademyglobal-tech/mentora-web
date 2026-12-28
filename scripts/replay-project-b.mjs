@@ -329,6 +329,36 @@ try {
   }
   assert.deepEqual((await db.exec(await check('inventory'))).at(-1).rows[0],{...inventory,missing_functions:[]});
   console.log('M3 report totals, permissions, history and rollback passed twice');
+  stage = 'M4 coursework access';
+  await db.exec('BEGIN');
+  const otherAcademy=crypto.randomUUID();
+  try {
+    await query("insert into organisations(id,name,slug) values($1,'Other','m4-'||$1::uuid::text)",[otherAcademy]);
+    await query("insert into mm_assessments(organisation_id,name,status) values($1,'M4 other','published')",[otherAcademy]);
+    await signIn(admin);
+    await query(`insert into mm_assessments(organisation_id,course_id,name,status) values
+      ($1,$2,'M4 class','published'),($1,null,'M4 general','published'),($1,$2,'M4 draft','draft')`,[org,course]);
+    await db.exec('RESET ROLE');
+    const visible=async expected=>{
+      await signIn(student);
+      const records=await query("select name from mm_assessments where name like 'M4 %' order by name");
+      assert.deepEqual(records.map(row=>row.name),expected);
+      await db.exec('RESET ROLE');
+    };
+    await visible([]);
+    await query("update memberships set status='active' where organisation_id=$1 and user_id=$2 and role='student'",[org,student]);
+    await visible(['M4 class','M4 general']);
+    await signIn(admin);
+    await query("update enrolments set status='paused' where organisation_id=$1 and class_id=$2 and student_id=$3",[org,course,student]);
+    await db.exec('RESET ROLE');
+    await visible(['M4 general']);
+    await signIn(admin);
+    await query("update mm_assessments set status='archived' where organisation_id=$1 and name='M4 general'",[org]);
+    await db.exec('RESET ROLE');
+    await visible([]);
+  } finally { await db.exec('ROLLBACK'); }
+  assert.deepEqual(await query('select id from organisations where id=$1',[otherAcademy]),[]);
+  console.log('M4 coursework publication, enrolment, isolation, archive and rollback passed');
 } catch (e) {
   console.error('Failed at',stage,e.code,e.position,e.code==='ERR_ASSERTION' ? e.stack.split('\n').at(-1) : e.message.slice(0,110));
   process.exitCode = 1;
