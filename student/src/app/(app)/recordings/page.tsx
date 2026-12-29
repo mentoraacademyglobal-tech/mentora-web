@@ -86,11 +86,11 @@ export default async function RecordingsPage({ searchParams }: { searchParams: P
                 </span>
               </div>
               <div className="flex flex-1 flex-col p-5">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-[#0b9d75]">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-[color:var(--success)]">
                   {one(r.classes)?.name ?? "Video pass"}
                 </p>
                 <h2 className="mt-2 text-sm font-extrabold leading-6 text-ink">{r.title}</h2>
-                <div className="mt-auto flex items-center justify-between border-t border-line pt-4 text-xs font-bold text-[#0b9d75]">
+                <div className="mt-auto flex items-center justify-between border-t border-line pt-4 text-xs font-bold text-[color:var(--success)]">
                   <span>{progressLabel(progress.get(r.id))}</span>
                   <Icon name="arrow-right" className="h-4 w-4" />
                 </div>

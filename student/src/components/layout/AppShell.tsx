@@ -33,7 +33,7 @@ export default function AppShell({ academy,canSwitch,name, roleLabel, children }
         <div className="flex min-h-screen min-w-0 flex-1 flex-col overflow-hidden lg:min-h-0">
           <MobileNavDrawer portal="student" name={name} roleLabel={roleLabel} />
           <TopBar name={name} roleLabel={roleLabel} dateLabel="" />
-          <main id="content" className="student-content min-h-0 flex-1 overflow-y-auto px-4 pb-12 pt-7 sm:px-7 lg:px-8 lg:pt-8 xl:px-10">
+          <main id="content" tabIndex={-1} className="student-content min-h-0 flex-1 overflow-y-auto px-4 pb-12 pt-7 sm:px-7 lg:px-8 lg:pt-8 xl:px-10">
             <div className="mx-auto w-full max-w-[1350px]">
               {academy&&<div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-4 py-3 text-sm text-deep shadow-sm">
                 <strong className="truncate">{academy.name} · {academy.slug}</strong>

@@ -60,3 +60,6 @@ input,select,textarea{max-width:100%}
 
 .login-card select#academy{width:100%;min-width:0;padding:12px;border:1px solid var(--border);background:#fafdfe;color:var(--ink);border-radius:10px}
 .profile-pill small{display:block;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.topbar .language,.topbar .profile-pill small,.page-heading .subhead{color:#425e6e}
+.page-heading .eyebrow{color:#076849}

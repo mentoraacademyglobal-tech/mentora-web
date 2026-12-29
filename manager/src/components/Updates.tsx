@@ -49,8 +49,8 @@ export default function Updates({link,badge=false}:{link?:string;badge?:boolean}
   }
   if(badge){
     const count=summary?summary.count+summary.messages:0;
-    return count?<span aria-hidden="true" style={{position:'absolute',top:-5,right:-7,background:'#a32841',color:'white',
-      fontSize:11,fontWeight:750,borderRadius:14,padding:'2px 5px',lineHeight:1.4}}>{count>99?'99+':count}</span>:null;
+    return <><span className={styles.sr}>Inbox</span>{count?<span style={{position:'absolute',top:-5,right:-7,background:'#a32841',color:'white',
+      fontSize:11,fontWeight:750,borderRadius:14,padding:'2px 5px',lineHeight:1.4}}>{count>99?'99+':count}<span className={styles.sr}> unread</span></span>:null}</>;
   }
   return <section className={styles.panel} aria-label="Notifications">
     <h2 aria-live="polite">Notifications{summary?' · '+summary.count+' unread':''}</h2>

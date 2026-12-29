@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {managerFetch} from '@/lib/managerFetch';
 import styles from './Inbox.module.css';
 
@@ -19,6 +19,14 @@ export default function Moderation({canReply}:{canReply:boolean}){
   const [busy,setBusy]=useState(true);
   const [error,setError]=useState('');
   const {thread,page}=location;
+  const heading=useRef<HTMLHeadingElement>(null);
+  const returnFocus=useRef(false);
+  useEffect(()=>{
+    if(!busy && returnFocus.current){
+      returnFocus.current=false;
+      heading.current?.focus();
+    }
+  },[busy]);
   useEffect(()=>{
     const ctrl=new AbortController();
     request({action:thread?'review':'list',thread,page},ctrl.signal)
@@ -29,6 +37,7 @@ export default function Moderation({canReply}:{canReply:boolean}){
   },[location,thread,page]);
 
   function open(id?:string,index=0){
+    returnFocus.current=true;
     setError('');setBusy(true);setView(undefined);setLocation({thread:id,page:index});
   }
   async function act(action:string,text:string,post?:string){
@@ -45,13 +54,13 @@ export default function Moderation({canReply}:{canReply:boolean}){
       ...(item.report?['dismiss']:[])];
     return <>
       {item.report&&<p><strong>Reported</strong> · {item.report}</p>}
-      <form onSubmit={e=>{
+      <form aria-label={post?'Moderate reply '+post.slice(0,8):'Moderate topic'} onSubmit={e=>{
         e.preventDefault();
         const form=e.currentTarget;
         const action=(e.nativeEvent as SubmitEvent).submitter?.getAttribute('value');
         if(action)void act(action,String(new FormData(form).get('reason')),post);
       }}>
-        <label>Moderation reason<input name="reason" required minLength={3} maxLength={500}
+        <label>Moderation reason<textarea rows={2} name="reason" required minLength={3} maxLength={500}
           style={{display:'block',width:'100%',padding:10,border:'1px solid #829699',borderRadius:8,marginBottom:8}}/></label>
         <footer>{actions.map(action=><button key={action} value={action} disabled={busy}>
           {action==='dismiss'?'Dismiss report':action[0].toUpperCase()+action.slice(1)+(post?' reply':' topic')}
@@ -60,7 +69,7 @@ export default function Moderation({canReply}:{canReply:boolean}){
     </>;
   }
   return <section className={styles.inbox} aria-busy={busy}>
-    <header><h1>Forum moderation</h1>
+    <header><h1 ref={heading} tabIndex={-1}>Forum moderation</h1>
       {thread&&<button disabled={busy} onClick={()=>open()}>All topics</button>}
       <button disabled={busy} onClick={()=>open(thread,page)}>Refresh</button>
     </header>

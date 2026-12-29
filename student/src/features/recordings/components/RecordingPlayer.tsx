@@ -510,7 +510,7 @@ export default function RecordingPlayer({ recordingId, title, chapters, duration
                 type="button"
                 onClick={cycleRate}
                 disabled={!ready}
-                aria-label={`Playback speed ${RATES[rateIndex]} times. Press to change.`}
+                aria-label={`${RATES[rateIndex]}x playback speed. Press to change.`}
                 className={`${iconButton} text-sm font-bold tabular-nums`}
               >
                 {RATES[rateIndex]}x
