@@ -12,31 +12,38 @@ function setup(role:string){
     count:2,data:[] as {id:string;amount:number}[]
   };
   const from=vi.fn(()=>query);
-  manager.mockResolvedValue({role,authorized:true,organisationId:'selected',supabase:{from}});
-  return {query,from};
+  const rpc=vi.fn();
+  manager.mockResolvedValue({role,authorized:true,organisationId:'selected',supabase:{from,rpc}});
+  return {query,from,rpc};
 }
 
 it.each(['teacher','academic_admin','inventory_manager','content_manager'])(
   'does not load financial information for %s',async role=>{
-    const {from}=setup(role);
+    const {from,rpc}=setup(role);
     const response=await GET();
     expect(response.status).toBe(200);
+    expect(rpc).not.toHaveBeenCalled();
     expect(from).not.toHaveBeenCalledWith('mm_invoices');
     const stats=await response.json();
-    for(const key of ['approvedRevenue','pendingInvoices','recent','invoices'])expect(stats).not.toHaveProperty(key);
+    for(const key of ['payments','pendingInvoices','recent','invoices'])expect(stats).not.toHaveProperty(key);
     if(role==='inventory_manager')expect(from).toHaveBeenCalledWith('mm_products');
     if(role==='teacher')expect(from).not.toHaveBeenCalledWith('mm_products');
   });
 
-it('scopes every query and totals approved payments across capped pages',async()=>{
-  const {query,from}=setup('finance_admin');
-  query.limit.mockReturnValueOnce({...query,data:[{id:'one',amount:10.01}]});
-  query.gt.mockReturnValueOnce({...query,data:[{id:'two',amount:20.02}]}).mockReturnValueOnce(query);
+it.each(['finance_admin','admin','super_admin'])('loads one selected academy snapshot for %s',async role=>{
+  const {query,from,rpc}=setup(role);
+  const payments={approved:'30.03',refunded:'1.20',recent:[],
+    sources:{invoices:{pending:2,approved:'30.03',refunded:'1.20'}}};
+  rpc.mockResolvedValue({data:payments});
   const response=await GET();
-  expect(await response.json()).toMatchObject({approvedRevenue:30.03,pendingInvoices:2});
+  expect(rpc).toHaveBeenCalledExactlyOnceWith('mm_payment_summary',{p_org:'selected'});
+  expect(await response.json()).toMatchObject({payments,pendingInvoices:2});
   expect(query.eq.mock.calls.filter(([key])=>key==='organisation_id')).toEqual(
     Array(from.mock.calls.length).fill(['organisation_id','selected']));
-  expect(query.gt.mock.calls).toEqual([['id','one'],['id','two']]);
-  expect(query.eq.mock.calls.filter(([,v])=>v==='approved')).toHaveLength(3);
   expect(response.headers.get('Cache-Control')).toContain('no-store');
+});
+
+it.each([{error:{message:'denied'}},{data:{approved:'NaN'}}])('does not substitute zero on a failed report',async result=>{
+  setup('finance_admin').rpc.mockResolvedValue(result);
+  expect((await GET()).status).toBe(503);
 });

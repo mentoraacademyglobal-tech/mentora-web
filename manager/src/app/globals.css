@@ -63,3 +63,10 @@ input,select,textarea{max-width:100%}
 
 .topbar .language,.topbar .profile-pill small,.page-heading .subhead{color:#425e6e}
 .page-heading .eyebrow{color:#076849}
+
+/* Keep full payment references and decimal amounts readable on narrow cards. */
+.dashboard-page :is(.transaction-row, .stat-value) { overflow-wrap: anywhere; }
+.dashboard-page .transaction-row { flex-wrap: wrap; }
+.dashboard-page .txn-value { min-width: 0; margin-left: auto; }
+.dashboard-page .txn-value span:not(.badge) { font-size: 11px; color: var(--muted); }
+#payments { scroll-margin-top: 90px; }

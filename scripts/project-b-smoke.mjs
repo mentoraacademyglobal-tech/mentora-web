@@ -174,11 +174,11 @@ for(const [port,portal,status,paths] of [
     assert.equal(response.status,status);
   });
 }
-for(const rpc of ['mm_discussion','mm_updates']){
+for(const rpc of ['mm_discussion','mm_updates','mm_payment_summary']){
   test('Project B denies anonymous '+rpc,async()=>{
     const response=await request(project+'/rest/v1/rpc/'+rpc,{
       method:'POST',headers:{apikey:key,'Content-Type':'application/json'},
-      body:JSON.stringify({p_org:fixtureId,p_role:'student',...(rpc==='mm_discussion'?{p_action:'list'}:{})})
+      body:JSON.stringify({p_org:fixtureId,...(rpc==='mm_payment_summary'?{}:{p_role:'student'}),...(rpc==='mm_discussion'?{p_action:'list'}:{})})
     });
     assert.equal(response.status,401);
     assert.equal((await response.json()).code,'42501');
