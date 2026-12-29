@@ -126,4 +126,19 @@ The first Chromium run (`m4-4a5701313857c436`) timed out waiting for the Manager
 
 The fresh run (`m4-163e30accce44aac`) passed using local portals with hosted Project B Auth and data. It covered publication windows and class access, student and guardian conversations with the manager, a read receipt, privacy between participants, academy switching, teacher notices after a role change, and denial of teacher publication. All three logouts passed. Manager refresh was rejected before cleanup. Project B recorded four messages and one receipt for the successful run.
 
-Independent database checks after each run confirmed three banned accounts, six suspended memberships, zero sessions and zero active refresh tokens per run. Synthetic records remain for audit. The Cloud credentials were left in place. Discussion moderation and final accessibility review remain open.
+Independent database checks after each run confirmed three banned accounts, six suspended memberships, zero sessions and zero active refresh tokens per run. Synthetic records remain for audit. The Cloud credentials were left in place. Discussion moderation is covered below. Final accessibility review remains open.
+
+## Discussion moderation and in-app notifications
+
+Project B received `20261229000100_discussion_updates.sql` through the Management API after two successful isolated PostgreSQL 17 applications and two export replay applications. All five hosted checks passed for moderation, class scope, notifications, audit and fixture rollback. The inventory confirmed 57 relations and 32 routines. Direct authenticated writes to threads and replies are denied. The moderation history and notification receipts are private.
+
+Students can create topics, reply and report a topic or reply. On the Manager forum, administrators and content managers can moderate academy discussions. Teachers can review and respond in assigned classes. Reports appear first. Moderators supply a reason when dismissing reports, hiding or restoring content, closing topics or reopening them. Restored topics stay closed until reopened.
+
+The inbox shows the latest 20 unread updates from the current announcement feed and visible replies by others on a student's own topics. Read state follows the selected role and verified family link. The inbox badge includes unread private messages. Updates refresh on return to the tab, on inbox activity and every 90 seconds while visible. These notifications stay in the portals. No email, SMS or external push delivery was enabled.
+
+| Live run | Verified behavior | Independent cleanup |
+| --- | --- | --- |
+| `m4-781df2232dced22b` | Topic creation, reporting, teacher assignment, reply visibility and attribution, close and reopen, read persistence, academy switching. Seven audit entries and two receipts. | 2 banned, 4 suspended memberships, 0 sessions, 0 active refresh tokens |
+| `m4-dfd26b88a52b58d2` | Guardian read persistence, separate student and staff counts, teacher notices, four private messages, read receipt and cross-academy isolation. | 3 banned, 6 suspended memberships, 0 sessions, 0 active refresh tokens |
+
+Both runs used local portal builds with live Project B accounts and data. Manager refresh failed after logout before cleanup in both runs. The test accounts remain disabled and synthetic records remain for audit. Both builds, lint and type checks passed, along with 162 Student tests, 154 Manager tests, 20 script tests, 19 offline runner tests and 48 signed-out checks. Full accessibility review and the M4 completion audit remain open.

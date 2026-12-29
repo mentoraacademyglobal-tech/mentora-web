@@ -1,5 +1,9 @@
 # M4 learning delivery in progress
 
+## M4 discussion moderation and notifications
+
+Project B passed the discussion migration, live moderation and notification tests and messaging regression checks. Independent checks confirmed five banned accounts, ten suspended memberships, zero sessions and zero active refresh tokens across the two runs. The [M4 report](M4-LEARNING.md) covers role restrictions, notification behavior and remaining accessibility and completion reviews.
+
 ## M4 announcements and private messages
 
 The [M4 report](M4-LEARNING.md) records the live Project B announcement checks, four verified bans and eight suspended memberships across two runs. Both portal builds and all local checks passed. The communications migration passed all six checks in Project B. The authenticated inbox rerun passed after tightening the browser test. Across the two additional messaging runs, all six synthetic accounts were banned and all twelve memberships suspended with no sessions or active refresh tokens left. The owner requested that the temporary key stay configured. Work is confined to the feature branch.
