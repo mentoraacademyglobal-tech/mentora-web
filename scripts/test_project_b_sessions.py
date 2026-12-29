@@ -7,6 +7,7 @@ import project_b_sessions as sessions
 from project_b_academics import validate_report
 from project_b_coursework import verify_history
 from project_b_recordings import verify_activity
+from project_b_family import verify_report
 
 
 class LocalAdmin:
@@ -78,6 +79,22 @@ class SafetyTests(unittest.TestCase):
     @patch.dict(sessions.os.environ, {'NEXT_PUBLIC_SUPABASE_URL': sessions.PROJECT,
         'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY':'sb_publishable_fixture',
         'mentora_m4_temporary':'synthetic'}, clear=True)
+    @patch.object(sessions.sys, 'argv', ['test', '--family'])
+    def test_family_failure_triggers_bans_and_suspensions(self):
+        self.check_run_failure('m4','project_b_family.family_checks',3)
+
+    def test_family_fields_and_isolation(self):
+        report='Family physics 1 of 1 recordings completed Family practice 8 / 10 Clear reasoning Family quiz 4 points'
+        verify_report(report,True)
+        verify_report('No active classes.',False)
+        for text,visible in [(report,False),('No scores',True),(report+' Private submission',True),
+                             (report+' Private exam answer',True),('Unpublished task',False)]:
+            with self.assertRaises(RuntimeError):
+                verify_report(text,visible)
+
+    @patch.dict(sessions.os.environ, {'NEXT_PUBLIC_SUPABASE_URL': sessions.PROJECT,
+        'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY':'sb_publishable_fixture',
+        'mentora_m4_temporary':'synthetic'}, clear=True)
     @patch.object(sessions.sys, 'argv', ['test', '--recordings'])
     def test_recordings_failure_triggers_bans_and_suspensions(self):
         self.check_run_failure('m4','project_b_recordings.recordings')
@@ -103,7 +120,7 @@ class SafetyTests(unittest.TestCase):
     def test_m3_failure_triggers_bans_and_suspensions(self):
         self.check_run_failure('m3','project_b_academics.academics')
 
-    def check_run_failure(self, milestone, journey):
+    def check_run_failure(self, milestone, journey, count=2):
         backend = LocalAdmin()
         def call(method, path, body=None):
             if path.startswith('/auth/v1/admin/users?'):
@@ -119,7 +136,7 @@ class SafetyTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,'simulated failure'):
                 sessions.main()
         self.assertNotIn('mentora_'+milestone+'_temporary', sessions.os.environ)
-        self.assertEqual(len(backend.users), 2)
+        self.assertEqual(len(backend.users), count)
         for uid, user in backend.users.items():
             self.assertTrue(user['app_metadata']['mentora_run'].startswith(milestone+'-'))
             self.assertTrue(user['banned_until'])

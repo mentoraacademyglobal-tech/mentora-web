@@ -1,4 +1,4 @@
-"""Opt-in Project B browser checks. Run from the repository root with --run (M2), --m3, --m4 or --recordings.
+"""Opt-in Project B browser checks. Run from the repository root with --run (M2), --m3, --m4, --recordings or --family.
 
 Use clean, local Next builds. Never pass admin credentials to a portal, Chromium
 or a command argument. Only the new run's synthetic IDs can be changed.
@@ -54,12 +54,15 @@ class Fixtures:
         self.orgs = []
         self.provisioned = set()
 
-    def create(self):
+    def create(self, *, family=False):
         for suffix in ['first', 'second']:
             row, = self.call('POST', '/rest/v1/organisations', {
                 'name': self.tag + ' synthetic ' + suffix, 'slug': self.tag + '-' + suffix})
             self.orgs.append(str(uuid.UUID(row['id'])))
-        for kind, roles in [('student', ['student', 'student']), ('manager', ['admin', 'teacher'])]:
+        accounts = [('student', ['student', 'student']), ('manager', ['admin', 'teacher'])]
+        if family:
+            accounts.append(('parent', ['parent', 'parent']))
+        for kind, roles in accounts:
             email = self.tag + '-' + kind + '@example.invalid'
             password = secrets.token_urlsafe(32) + 'a1!'
             # Start banned. Only activate after recording the returned ID and
@@ -184,6 +187,10 @@ def login(browser, base, kind, identity, org):
         refresh = signed_in.value.json().get('refresh_token')
     else:
         submit.click()
+    if kind == 'parent':
+        page.wait_for_url(base + '/family')
+        page.get_by_role('heading', name='Family progress').wait_for()
+        return page, None
     page.wait_for_url(base + '/choose-academy')
     select(page, base, kind, org)
     return page, refresh
@@ -317,7 +324,7 @@ def main():
     for name in ['DEBUG','PWDEBUG','GH_TOKEN','GITHUB_TOKEN']:
         os.environ.pop(name,None)
     call = admin_api(secret)
-    check(sys.argv[1:] in (['--check'], ['--run'], ['--m3'], ['--m4'], ['--recordings']), 'Use --check, --run, --m3, --m4 or --recordings')
+    check(sys.argv[1:] in (['--check'], ['--run'], ['--m3'], ['--m4'], ['--recordings'], ['--family']), 'Use --check, --run, --m3, --m4, --recordings or --family')
     marker='preflight-'+secrets.token_hex(12)
     try:
         auth=call('GET','/auth/v1/admin/users?page=1&per_page=1&filter='+marker)
@@ -346,12 +353,20 @@ def main():
         browser=pw.chromium.launch(executable_path='/usr/bin/chromium',env=env)
         stack.callback(browser.close)
         browser_preflight(browser,bases['manager'])
-        milestone = {'--run':'m2','--m3':'m3','--m4':'m4','--recordings':'m4'}[sys.argv[1]]
+        milestone = {'--run':'m2','--m3':'m3','--m4':'m4','--recordings':'m4','--family':'m4'}[sys.argv[1]]
         fx=Fixtures(call, milestone)
         print('Synthetic run',fx.tag,flush=True)
         try:
-            fx.create()
-            if milestone in ('m3','m4'):
+            family = sys.argv[1]=='--family'
+            fx.create(family=family)
+            if family:
+                from project_b_family import family_checks
+                student, _ = login(browser, bases['student'], 'student', fx.users['student'], fx.orgs[0])
+                manager, refresh = login(browser, bases['manager'], 'manager', fx.users['manager'], fx.orgs[0])
+                parent, _ = login(browser, bases['student'], 'parent', fx.users['parent'], fx.orgs[0])
+                family_checks(manager, student, parent, bases['student'], fx)
+                logout(manager, student, refresh, bases)
+            elif milestone in ('m3','m4'):
                 if sys.argv[1]=='--recordings':
                     from project_b_recordings import recordings as run_checks
                 elif milestone=='m4':
@@ -378,7 +393,7 @@ if __name__=='__main__':
         # Browser exceptions can include field input. Never print their messages.
         import traceback
         for frame in traceback.extract_tb(exc.__traceback__):
-            if Path(frame.filename).name in ('project_b_sessions.py','project_b_academics.py','project_b_coursework.py','project_b_recordings.py'):
+            if Path(frame.filename).name in ('project_b_sessions.py','project_b_academics.py','project_b_coursework.py','project_b_recordings.py','project_b_family.py'):
                 print(Path(frame.filename).name, frame.name, frame.lineno)
         print('Stopped:',str(exc) if type(exc) is RuntimeError else type(exc).__name__)
         sys.exit(1)
