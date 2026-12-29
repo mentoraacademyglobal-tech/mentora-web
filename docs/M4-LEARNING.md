@@ -108,4 +108,18 @@ Run `m4-1ebf315bb11b0286` passed using local Student and Manager builds with liv
 
 The same family’s second academy showed no progress from the first. Pausing enrolment removed the class results. Suspending either membership denied the saved report URL and restoring it returned access. Revoking the link denied the saved URL again. All three users logged out. Project B rejected Manager refresh before cleanup.
 
-The runner rotated passwords and disabled the synthetic identities. Independent Auth and database reads confirmed all three bans and six suspended memberships. The two synthetic academies and their test records remain isolated for audit. The owner can revoke the temporary Project B key, remove its Cloud binding and republish. Announcements and messaging remain in M4.
+The runner rotated passwords and disabled the synthetic identities. Independent Auth and database reads confirmed all three bans and six suspended memberships. The two synthetic academies and their test records remain isolated for audit. The owner requested that the temporary Project B key stay configured for continued testing.
+
+## M4 communications checkpoint
+
+The existing announcement flow passed with local portals and live Project B Auth and database access. Run `m4-2b87daa69b48c53b` covered publication windows, drafts, staff-only notices, class enrolment changes, archives, academy switching, denied teacher publication and both logouts. Supabase rejected Manager refresh before cleanup. Independent reads confirmed two banned accounts and four suspended memberships in each run, including earlier run `m4-91a45140d0fa1ef2`. The temporary key remains configured at the owner's request.
+
+Commits `32ed0a6` and `c2cd823` on `feature/lms-m4-learning-delivery` introduce the inbox and checks. The Student messages page, selected family report and Manager inbox use an authenticated RPC. Staff publish from the existing Manager announcements module. Notices target an academy, audience or class. The inbox displays up to 80 current notices. Messages are in-app only. Private replies connect active administrators to individuals, including guardians on a specific verified learner link. Learners cannot browse or message one another. Unread totals update on load, refresh and message actions. Private mail is paged in groups of 20. No email or SMS is sent.
+
+Local checks passed for 161 Student tests, 154 Manager tests, both linters, type checks and builds, 20 script tests, 18 offline runner tests and 40 signed-out smoke checks. Six isolated Chromium scenarios exercised student, guardian and staff views at 360 and 1366 pixels using simulated responses. They checked reply focus, plain text rendering, mark read, retry with the original nonce and horizontal overflow. The migration passed twice on PostgreSQL 17 and twice during the isolated Project B export replay. The inventory now checks 57 relations and 30 RPCs.
+
+### Remaining staging verification
+
+Run `supabase/migrations/20261228000400_communications.sql` after guardian progress in the Project B SQL Editor. It installs the inbox, runs transaction-scoped fixtures and returns six true flags for announcement scope, private replies, read receipts, retry safety, suspension protection and rollback. The temporary Auth admin key does not provide SQL execution. Until installation, the new inbox cannot load hosted content.
+
+After confirming those flags, run `python3 -B scripts/project_b_sessions.py --notices` against the rebuilt local portals. The extended three-account run still needs live verification, including parent delivery, private replies, staff role changes, logout and cleanup. Verify all three bans and six suspensions independently. Discussion moderation and final accessibility review remain open. No release approval is implied.

@@ -1,8 +1,12 @@
 # M4 learning delivery in progress
 
+## M4 announcements and private messages
+
+The [M4 report](M4-LEARNING.md) records the live Project B announcement checks, four verified bans and eight suspended memberships across two runs. Both portal builds and all local checks passed. The communications migration passed isolated replay and awaits Project B SQL Editor execution before authenticated inbox testing. The owner requested that the temporary key stay configured. Work is confined to the feature branch.
+
 ## M4 family progress
 
-The owner confirmed revocation of the previous recording test key. Cloud and runtime removal were verified before the family checks. The [M4 report](M4-LEARNING.md) covers the new family page and academy-specific guardian policies. Local database and browser checks passed along with 158 Student tests, 19 script tests and 36 signed-out checks. All five Project B SQL flags matched. Both guardian functions denied anonymous access. The expanded checks passed 38 signed-out and 17 offline runner tests. The authenticated Project B parent journey passed, including two-academy isolation, suspension, link revocation and logout. Independent reads confirmed three banned test accounts and six suspended memberships. The family test key still needs owner revocation and Cloud removal.
+The owner confirmed revocation of the previous recording test key. Cloud and runtime removal were verified before the family checks. The [M4 report](M4-LEARNING.md) covers the new family page and academy-specific guardian policies. Local database and browser checks passed along with 158 Student tests, 19 script tests and 36 signed-out checks. All five Project B SQL flags matched. Both guardian functions denied anonymous access. The expanded checks passed 38 signed-out and 17 offline runner tests. The authenticated Project B parent journey passed, including two-academy isolation, suspension, link revocation and logout. Independent reads confirmed three banned test accounts and six suspended memberships. The owner requested that the Project B key remain configured for continued testing.
 
 ## M4 recording delivery and progress
 
