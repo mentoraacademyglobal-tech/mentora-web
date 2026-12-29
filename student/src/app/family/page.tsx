@@ -1,3 +1,4 @@
+import Inbox from "@/components/Inbox";
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -31,6 +32,7 @@ async function Family({searchParams}:Props){
     </header>
     {family ? <FamilyReport family={family}/> :
       <p role="alert">Progress is unavailable. Refresh to try again or contact the academy.</p>}
+    {family?.selected && <Inbox key={family.selected.id} link={family.selected.id}/>}
     <details className="student-card p-5">
       <summary className="cursor-pointer font-bold">Use an academy invitation</summary>
       <JoinForm/>

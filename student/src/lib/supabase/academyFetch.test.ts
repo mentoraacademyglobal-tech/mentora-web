@@ -98,3 +98,13 @@ it('only forwards learner coursework operations in the selected academy',async()
   }
   expect(requests).toHaveLength(2);
 });
+
+it('limits the student inbox to the selected student role and academy',async()=>{
+  const {client,requests}=fixture();
+  const args={p_org:first,p_role:'student',p_link:null};
+  for(const change of [{p_org:second},{p_role:'admin'},{p_link:item}]){
+    expect((await client.rpc('mm_inbox',{...args,...change})).status).toBe(403);
+  }
+  expect(requests).toHaveLength(0);
+  expect((await client.rpc('mm_inbox',args)).status).toBe(200);
+});

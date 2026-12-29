@@ -264,7 +264,7 @@ export default function ModuleView({mod,canWrite,canReview}:{mod:Module;canWrite
         </div>
         {canCreate&&!form.open&&(
           <button className="btn btn-primary" onClick={openCreate}>
-            <Plus size={15}/> {staff?'Assign staff role':'Add '+mod.title.replace(/s$/,'').toLowerCase()}
+            <Plus size={15}/> {staff?'Assign staff role':mod.slug==='messages'?'New announcement':'Add '+mod.title.replace(/s$/,'').toLowerCase()}
           </button>
         )}
       </div>

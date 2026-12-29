@@ -106,8 +106,8 @@ try {
   // The original 25th routine remains installed but is no longer called by Manager.
   assert.equal((await query("select has_function_privilege('authenticated','public.mm_revenue_total()','execute') as present"))[0].present,true);
   const inventory = (await db.exec(await check('inventory'))).at(-1).rows[0];
-  assert.deepEqual(inventory,{expected_relations:57,expected_routines:29,missing_relations:[],
-    missing_invite_columns:[],missing_functions:['mm_attendance_report','mm_coursework','mm_edit_lesson','mm_guardian_progress','mm_session_attendance','mm_student_heartbeat'],no_authenticated_overload:[]});
+  assert.deepEqual(inventory,{expected_relations:57,expected_routines:30,missing_relations:[],
+    missing_invite_columns:[],missing_functions:['mm_attendance_report','mm_coursework','mm_edit_lesson','mm_guardian_progress','mm_inbox','mm_session_attendance','mm_student_heartbeat'],no_authenticated_overload:[]});
   const restored = await query(await check('project-b-recovery'));
   assert.deepEqual(restored.map(r=>[r.version,r.name,r.sql_bytes,r.statements_sha256]),manifest);
   const model = JSON.parse(await fixture('model.json'));
@@ -189,7 +189,7 @@ try {
     assert.deepEqual(result,{academy_index:true,authenticated_allowed:true,anonymous_denied:true});
     assert.deepEqual(await presence(),beforePresence);
   }
-  assert.deepEqual((await db.exec(await check('inventory'))).at(-1).rows[0],{...inventory,missing_functions:['mm_attendance_report','mm_coursework','mm_edit_lesson','mm_guardian_progress','mm_session_attendance']});
+  assert.deepEqual((await db.exec(await check('inventory'))).at(-1).rows[0],{...inventory,missing_functions:['mm_attendance_report','mm_coursework','mm_edit_lesson','mm_guardian_progress','mm_inbox','mm_session_attendance']});
   console.log('Presence isolation, authorization, rollback and repeat application passed');
   stage = 'academy visibility and specialist permissions';
   const academyCheck=await check('project-b-academies');
@@ -317,7 +317,7 @@ try {
     assert.deepEqual(await timetable(),priorLessons);
     assert.deepEqual(await query('select * from public.mm_attendance'),[]);
   }
-  assert.deepEqual((await db.exec(await check('inventory'))).at(-1).rows[0],{...inventory,missing_functions:['mm_attendance_report','mm_coursework','mm_guardian_progress']});
+  assert.deepEqual((await db.exec(await check('inventory'))).at(-1).rows[0],{...inventory,missing_functions:['mm_attendance_report','mm_coursework','mm_guardian_progress','mm_inbox']});
   console.log('M3 timetable, attendance, corrections and rollback passed twice');
   stage = 'M3 attendance reporting';
   const reportSql=await readFile(new URL('../supabase/migrations/20261227000400_attendance_report.sql',import.meta.url),'utf8');
@@ -327,7 +327,7 @@ try {
     assert.deepEqual(await timetable(),priorLessons);
     assert.deepEqual(await query('select * from public.mm_attendance'),[]);
   }
-  assert.deepEqual((await db.exec(await check('inventory'))).at(-1).rows[0],{...inventory,missing_functions:['mm_coursework','mm_guardian_progress']});
+  assert.deepEqual((await db.exec(await check('inventory'))).at(-1).rows[0],{...inventory,missing_functions:['mm_coursework','mm_guardian_progress','mm_inbox']});
   console.log('M3 report totals, permissions, history and rollback passed twice');
   stage = 'M4 coursework access';
   await db.exec('BEGIN');
@@ -366,7 +366,7 @@ try {
     assert.deepEqual(result,[{submissions:true,resubmissions:true,marking_and_feedback:true,access_controls:true,fixtures_rolled_back:true}]);
     assert.deepEqual(await query('select * from mm_coursework_versions'),[]);
   }
-  assert.deepEqual((await db.exec(await check('inventory'))).at(-1).rows[0],{...inventory,missing_functions:['mm_guardian_progress']});
+  assert.deepEqual((await db.exec(await check('inventory'))).at(-1).rows[0],{...inventory,missing_functions:['mm_guardian_progress','mm_inbox']});
   console.log('M4 submissions, revisions, marking, feedback, permissions and rollback passed twice');
   stage='M4 recording delivery';
   const delivery=await readFile(new URL('../supabase/migrations/20261228000200_recording_delivery.sql',import.meta.url),'utf8');
@@ -379,8 +379,17 @@ try {
   for(let i=0;i<2;i++){
     assert.deepEqual((await db.exec(family)).at(-2).rows,[{verified_links:true,academy_isolation:true,progress_and_results:true,suspension_protection:true,fixtures_rolled_back:true}]);
   }
-  assert.deepEqual((await db.exec(await check('inventory'))).at(-1).rows[0],{...inventory,missing_functions:[]});
+  assert.deepEqual((await db.exec(await check('inventory'))).at(-1).rows[0],{...inventory,missing_functions:['mm_inbox']});
   console.log('M4 guardian reports, scope, suspension and rollback passed twice');
+  stage='M4 communications';
+  const communications=await readFile(new URL('../supabase/migrations/20261228000400_communications.sql',import.meta.url),'utf8');
+  for(let i=0;i<2;i++){
+    assert.deepEqual((await db.exec(communications)).at(-2).rows,[{announcement_scope:true,private_replies:true,
+      read_receipts:true,retry_safety:true,suspension_protection:true,fixtures_rolled_back:true}]);
+  }
+  assert.deepEqual((await db.exec(await check('inventory'))).at(-1).rows[0],{...inventory,missing_functions:[]});
+  console.log('M4 notices, messages and rollback passed twice');
+
 } catch (e) {
   console.error('Failed at',stage,e.code,e.position,e.code==='ERR_ASSERTION' ? e.stack.split('\n').at(-1) : e.message.slice(0,110));
   process.exitCode = 1;

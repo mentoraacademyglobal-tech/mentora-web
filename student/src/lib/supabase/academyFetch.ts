@@ -29,6 +29,7 @@ export function academyFetch(origin:string,academy:string|null,send:typeof fetch
       if(rpc==='mm_take_upload_slot')return send(request);
       if(request.method!=='POST')return denied();
       const body=await request.clone().json();
+      if(rpc==='mm_inbox')return body?.p_org===academy && body.p_role==='student' && body.p_link===null ? send(request) : denied();
       if(rpc==='mm_coursework'){
         return body?.p_org===academy && ['mine','submit'].includes(body.p_action) ? send(request) : denied();
       }

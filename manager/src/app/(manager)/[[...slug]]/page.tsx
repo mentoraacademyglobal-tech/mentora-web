@@ -1,3 +1,4 @@
+import Inbox from "@/components/Inbox";
 import Marking from '@/components/Marking';
 import Attendance from '@/components/Attendance';
 import {canAccess,canReviewPayment} from '@/lib/permissions';
@@ -15,6 +16,11 @@ import {notFound} from 'next/navigation';
 
 export default async function ManagerPage({params}:{params:Promise<{slug?:string[]}>}) {
  const {slug}=await params;
+ if(slug?.length===1 && slug[0]==='inbox' && !demoMode){
+   const auth=await managerForRender();
+   if(!auth.authorized)notFound();
+   return <Inbox key={auth.organisationId}/>;
+ }
  if(!slug?.length || slug[0]==='dashboard')return <Dashboard/>;
  if(slug[0]==='marking' && slug.length===2){
    const {canWrite}=await requireModulePage('assessments');

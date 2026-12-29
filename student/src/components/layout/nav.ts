@@ -27,7 +27,7 @@ export const studentSections: NavSection[] = [
     { label: "Report Cards", href: "/report-card", icon: "chart" },
   ] },
   { label: "COMMUNITY", items: [
-    { label: "Announcements", href: "/messages", icon: "mail" },
+    { label: "Inbox", href: "/messages", icon: "mail" },
     { label: "Discussions", href: "/forum", icon: "chat" },
   ] },
   { label: "MARKETPLACE", items: [

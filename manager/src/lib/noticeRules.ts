@@ -1,7 +1,7 @@
 /** Validation for admin-created notices. Database RLS is authoritative for readership. */
 export type NoticeInput = Record<string, unknown>;
 export type NoticeValidation = {ok:true}|{ok:false;error:string};
-const AUDIENCES = new Set(['all','students','teachers','admins']);
+const AUDIENCES = new Set(['all','students','parents','teachers','admins']);
 const STATES = new Set(['draft','published','archived']);
 
 export function validateNotice(input: NoticeInput): NoticeValidation {

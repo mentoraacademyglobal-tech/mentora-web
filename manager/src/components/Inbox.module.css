@@ -1,0 +1,16 @@
+.inbox { margin: 1rem auto; max-width: 56rem; color: #103540; font-size: .94rem; line-height: 1.55; overflow-wrap: anywhere }
+.inbox header,.inbox footer { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; justify-content:space-between }
+.inbox h1,.inbox h2,.inbox h3 { font-weight:750; line-height:1.3; margin:.4rem 0 }
+.inbox h1 { font-size:1.7rem }
+.inbox h2 { font-size:1.17rem }
+.inbox h3 { font-size:1rem }
+.inbox article { border-top:1px solid #dce6e7; padding:1rem 0; margin-top:.8rem }
+.inbox p { margin:.75rem 0; white-space:pre-wrap }
+.inbox small { color:#48616b; font-size:.82rem }
+.panel { padding:clamp(1rem,3vw,2rem); background:white; border:1px solid #dce6e7; border-radius:1rem; margin-top:1rem }
+.inbox label { display:block; font-weight:650; margin:.8rem 0 }
+.inbox textarea,.inbox select { display:block; box-sizing:border-box; width:100%; background:#fff; color:inherit; border:1px solid #71939a; border-radius:.5rem; padding:.65rem; margin-top:.25rem; font:inherit; font-weight:400 }
+.inbox button { background:#075b52; color:white; padding:.6rem 1rem; font-weight:650; min-height:44px; border-radius:.6rem; cursor:pointer }
+.inbox button:disabled { background:#506468; cursor:default }
+.inbox :focus-visible { outline:3px solid #1e64c9; outline-offset:3px }
+.inbox [role=alert] { color:#9b2020 }
