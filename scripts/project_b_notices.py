@@ -64,15 +64,16 @@ def notices(manager, student, bases, fx, select, parent):
             panel.locator('select').select_option(index=1)
         panel.locator('textarea').fill(text)
         panel.get_by_role('button',name='Send message').click()
-        panel.get_by_text(text,exact=True).wait_for()
+        # The textarea can match the draft before the server commits the send.
+        panel.locator('article').get_by_text(text,exact=True).wait_for()
 
     def refresh(page, expected):
         panel=inbox(page)
         panel.get_by_role('button',name='Refresh',exact=True).click()
-        panel.locator('[role=status]').filter(has_text='Updating').wait_for(state='hidden')
-        panel.get_by_text(expected,exact=True).wait_for()
+        panel.locator('button:enabled').filter(has_text='Refresh').wait_for()
         if panel.get_by_role('alert').count():
             raise RuntimeError('Inbox refresh failed')
+        panel.locator('article').get_by_text(expected,exact=True).wait_for()
 
     send(student,'Student question')
     refresh(manager,'Student question')

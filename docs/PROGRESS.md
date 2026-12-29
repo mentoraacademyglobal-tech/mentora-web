@@ -2,7 +2,7 @@
 
 ## M4 announcements and private messages
 
-The [M4 report](M4-LEARNING.md) records the live Project B announcement checks, four verified bans and eight suspended memberships across two runs. Both portal builds and all local checks passed. The communications migration passed isolated replay and awaits Project B SQL Editor execution before authenticated inbox testing. The owner requested that the temporary key stay configured. Work is confined to the feature branch.
+The [M4 report](M4-LEARNING.md) records the live Project B announcement checks, four verified bans and eight suspended memberships across two runs. Both portal builds and all local checks passed. The communications migration passed all six checks in Project B. The authenticated inbox rerun passed after tightening the browser test. Across the two additional messaging runs, all six synthetic accounts were banned and all twelve memberships suspended with no sessions or active refresh tokens left. The owner requested that the temporary key stay configured. Work is confined to the feature branch.
 
 ## M4 family progress
 
