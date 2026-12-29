@@ -1,4 +1,5 @@
 """Live Project B discussion tests on newly provisioned accounts only."""
+from project_b_accessibility import scan, keyboard_dialog, navigation
 from uuid import UUID
 
 
@@ -31,7 +32,11 @@ def discussion(manager, student, bases, fx, select):
     create('enrollments',student_id=fx.users['student'][0],class_id=course)
     notice=create('messages',name='Lab update',audience='students',status='published',class_id=course)
     student.goto(bases['student']+'/forum')
+    navigation(student)
+    keyboard_dialog(student,button(student,'Start Discussion'))
     button(student,'Start Discussion').click()
+    student.locator('#discussion-title').wait_for()
+    scan(student,'new-topic')
     student.locator('#discussion-title').fill('Motion question')
     student.locator('#discussion-class').select_option(course)
     student.locator('#discussion-details').fill('How do we measure speed?')
@@ -45,6 +50,7 @@ def discussion(manager, student, bases, fx, select):
     student.get_by_placeholder('Type your question, answer or observation here...').fill('Example from class')
     button(student,'Post Reply').click()
     student.get_by_text('Example from class',exact=True).wait_for()
+    scan(student,'thread')
     student.get_by_text('Report reply',exact=True).click()
     student.locator('details[open] textarea').fill('Review example')
     button(student,'Send report').click()
@@ -59,8 +65,11 @@ def discussion(manager, student, bases, fx, select):
     print('Student creation, reporting and assigned teacher scope passed',flush=True)
 
     manager.goto(bases['manager']+'/forum')
+    button(manager,'Review topic').wait_for()
+    navigation(manager,True)
     button(manager,'Review topic').click()
     manager.get_by_text('Example from class',exact=True).wait_for()
+    scan(manager,'moderation')
     article=manager.locator('article').filter(has_text='Example from class')
     article.get_by_label('Moderation reason').fill('Needs correction')
     button(article,'Hide reply').click()

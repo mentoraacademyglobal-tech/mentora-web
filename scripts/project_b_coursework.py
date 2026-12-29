@@ -1,4 +1,5 @@
 """Project B M4 journey. Only use newly provisioned fixtures via project_b_sessions.py --m4."""
+from project_b_accessibility import scan
 from uuid import UUID
 
 
@@ -52,6 +53,8 @@ def coursework(manager, student, bases, fx, select):
     student.goto(bases['student']+'/assessments')
     card = student.locator('#coursework article').filter(has_text=title)
     card.get_by_text('My work and feedback', exact=True).click()
+    card.locator('textarea').wait_for()
+    scan(student,'coursework')
     card.locator('textarea').fill('First answer')
     card.get_by_text('Submit answer', exact=True).click()
     card.get_by_text('Version 1 submitted.', exact=True).wait_for()
@@ -76,6 +79,8 @@ def coursework(manager, student, bases, fx, select):
     manager.get_by_role('link', name='Mark work', exact=True).click()
     manager.wait_for_url(bases['manager']+'/marking/'+assignment)
     review = manager.locator('article').filter(has_text='First answer')
+    review.locator('textarea').wait_for()
+    scan(manager,'marking')
     review.locator('textarea').fill('Show your steps')
     review.get_by_text('Return for revision').click()
     review.get_by_text('Revision requested').wait_for()

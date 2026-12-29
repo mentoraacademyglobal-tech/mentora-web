@@ -1,4 +1,5 @@
 """Only run through project_b_sessions.py --notices with new Project B fixtures."""
+from project_b_accessibility import scan
 from uuid import UUID
 
 
@@ -90,6 +91,8 @@ def notices(manager, student, bases, fx, select, parent):
 
     send(student,'Student question')
     refresh(manager,'Student question')
+    scan(manager,'manager-inbox')
+    scan(student,'student-inbox')
     inbox(manager).get_by_role('button',name='Mark as read').click()
     inbox(manager).get_by_text('Private messages · 0 unread').wait_for()
     send(manager,'Student reply',True)

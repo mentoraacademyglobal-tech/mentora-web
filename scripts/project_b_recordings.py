@@ -1,4 +1,5 @@
 """Authenticated Project B recording checks. Only the external video player is simulated."""
+from project_b_accessibility import scan
 from uuid import UUID
 
 SOURCE = 'test-id-001'
@@ -87,8 +88,16 @@ def recordings(manager, student, bases, fx, select):
     student.add_init_script(PLAYER)
     student.goto(bases['student']+'/recordings')
     student.locator('a[href="'+watch+'"]').filter(has_text='CONTINUE WATCHING').get_by_text('Resume at 0:12').wait_for()
+    scan(student,'library')
     student.goto(bases['student']+watch)
     student.get_by_role('button',name='Resume at 0:12').wait_for()
+    scan(student,'player')
+    seek=student.get_by_role('slider',name='Seek')
+    seek.press('ArrowRight')
+    student.wait_for_function('window.lessonFixture.time===17',timeout=5000)
+    seek.press('ArrowLeft')
+    student.wait_for_function('window.lessonFixture.time===12',timeout=5000)
+    print('Keyboard recording seek passed',flush=True)
     with student.expect_response(lambda r:r.url==bases['student']+'/api/'+progress) as saved:
         student.evaluate('lessonFixture.playVideo();lessonFixture.seekTo(95);lessonFixture.pauseVideo()')
     check(saved.value.status==204, 'Player completion failed')

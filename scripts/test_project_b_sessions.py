@@ -4,6 +4,7 @@ import unittest
 import uuid
 from unittest.mock import MagicMock, Mock, patch
 import project_b_sessions as sessions
+from project_b_accessibility import scan
 from project_b_academics import validate_report
 from project_b_coursework import verify_history
 from project_b_recordings import verify_activity
@@ -51,6 +52,23 @@ class LocalAdmin:
 
 
 class SafetyTests(unittest.TestCase):
+    @patch.dict(sessions.os.environ, {'MENTORA_AXE':'1'})
+    def test_accessibility_fails_on_either_width_and_restores_viewport(self):
+        for failure in [{'violations':[['label',1]],'overflow':False},{'violations':[],'overflow':True}]:
+            page=Mock(url='http://127.0.0.1:3131/forum',viewport_size={'width':1280,'height':720})
+            page.evaluate.side_effect=[True,failure,{'violations':[],'overflow':False}]
+            with patch('builtins.print'), self.assertRaisesRegex(RuntimeError,'Accessibility regression'):
+                scan(page,'forum')
+            page.set_viewport_size.assert_called_with(page.viewport_size)
+            self.assertEqual(page.evaluate.call_count,3)
+
+    @patch.dict(sessions.os.environ, {'MENTORA_AXE':'1'})
+    def test_accessibility_refuses_external_pages(self):
+        page=Mock(url='https://example.invalid/')
+        with self.assertRaisesRegex(RuntimeError,'local portal'):
+            scan(page,'external')
+        page.evaluate.assert_not_called()
+
     def test_m3_report_rejects_wrong_scope_and_duplicate_history(self):
         row = dict(student_id='learner', class_id='course', history=[dict(mark='late')])
         report = dict(totals=dict(groups=1, present=0, late=1, absent=0, excused=0), rows=[row])

@@ -30,7 +30,7 @@ try {
   await db.query(await readFile(new URL('project-b-platform.sql',import.meta.url),'utf8'));
   for(const {sql} of source)await db.query(sql);
   const migrations=new URL('../supabase/migrations/',import.meta.url);
-  for(const name of (await readdir(migrations)).filter(n=>/^2026122[678].*\.sql$/.test(n)).sort()){
+  for(const name of (await readdir(migrations)).filter(n=>/^2026122[6789].*\.sql$/.test(n)).sort()){
     await db.query(await readFile(new URL(name,migrations),'utf8'));
   }
   const org=randomUUID(),owner=randomUUID(),teacher=randomUUID();

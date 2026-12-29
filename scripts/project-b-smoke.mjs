@@ -184,3 +184,24 @@ for(const rpc of ['mm_discussion','mm_updates']){
     assert.equal((await response.json()).code,'42501');
   });
 }
+
+for (const endpoint of [fixtureId+'/begin','submit']) {
+  test('Signed-out Student denies exam '+endpoint,async()=>{
+    const response=await request('http://127.0.0.1:3001/api/student/exams/'+endpoint,{
+      method:'POST',headers:{'Content-Type':'application/json'},body:'{}'
+    });
+    assert.equal(response.status,401);
+  });
+}
+for(const [rpc,args] of [
+  ['mm_begin_exam',{p_exam:fixtureId}],
+  ['mm_finish_exam',{p_attempt:fixtureId,p_answers:{}}]
+]){
+  test('Project B denies anonymous '+rpc,async()=>{
+    const response=await request(project+'/rest/v1/rpc/'+rpc,{
+      method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify(args)
+    });
+    assert.equal(response.status,401);
+    assert.equal((await response.json()).code,'42501');
+  });
+}

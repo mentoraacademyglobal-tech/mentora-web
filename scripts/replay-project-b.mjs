@@ -396,6 +396,11 @@ try {
   }
   assert.deepEqual((await db.exec(await check('inventory'))).at(-1).rows[0],{...inventory,missing_functions:[]});
   console.log('M4 discussion moderation and updates passed twice');
+  stage='M4 read-only access audit';
+  assert.deepEqual((await db.exec(await check('project-b-m4-access'))).at(-1).rows,[{
+    routine_permissions:true,row_security:true,private_data:true,protected_writes:true,private_media:true
+  }]);
+  console.log('M4 access audit passed');
 
 
 } catch (e) {

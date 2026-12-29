@@ -1,4 +1,5 @@
 """Project B family journey. Only use newly created identities via --family."""
+from project_b_accessibility import scan
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
@@ -56,6 +57,45 @@ def family_checks(manager, student, parent, base, fx):
     version, = api(student,'student/coursework',dict(assignment=task,version=None,answer='Private submission'))['rows']
     api(manager,'manager/coursework',dict(action='mark',assignment=task,version=str(UUID(version['id'])),
                                           score=8,feedback='Clear reasoning'))
+    # A new snapshot-backed exam supplements the legacy attempt.
+    quiz, = fx.call('POST','/rest/v1/mm_exams',dict(organisation_id=org,course_id=course,
+                       name='Motion quiz',status='published',total_marks=3,duration_minutes=30))
+    quiz_id=str(UUID(quiz['id']))
+    question, = fx.call('POST','/rest/v1/mm_exam_questions',dict(organisation_id=org,exam_id=quiz_id,
+        prompt='Which unit measures speed?',question_type='mcq',marks=3,
+        correct_answer={'options':['Metres','Metres per second'],'value':'Metres per second'}))
+    begin='student/exams/'+quiz_id+'/begin'
+    student.goto(base+'/assessments/'+quiz_id)
+    start=student.get_by_role('button',name='Start exam',exact=True)
+    start.focus()
+    with student.expect_response(lambda r:r.url.endswith('/api/'+begin)) as response:
+        student.keyboard.press('Enter')
+    paper=response.value.json()
+    check(response.value.ok and len(paper['questions'])==1 and
+          set(paper['questions'][0])=={'id','type','options','marks','prompt'},'Unexpected paper fields')
+    attempt=str(UUID(paper['attempt_id']))
+    check(api(student,begin,{})['attempt_id']==attempt,'Attempt was not resumed')
+    first_option=student.get_by_role('radio',name='Metres',exact=True)
+    second_option=student.get_by_role('radio',name='Metres per second',exact=True)
+    first_option.focus()
+    student.keyboard.press('ArrowDown')
+    check(second_option.is_checked(),'Keyboard choice failed')
+    student.reload()
+    second_option.wait_for()
+    check(second_option.is_checked(),'Draft did not resume')
+    scan(student,'exam')
+    second_option.focus()
+    student.keyboard.press('Tab')
+    submit=student.get_by_role('button',name='Submit exam',exact=True)
+    check(submit.evaluate('(b)=>b===document.activeElement'),'Submit focus order')
+    student.once('dialog',lambda dialog:dialog.accept())
+    student.keyboard.press('Enter')
+    student.get_by_text('Exam submitted',exact=True).wait_for()
+    student.get_by_text('3 / 3',exact=True).wait_for()
+    duplicate=api(student,'student/exams/submit',dict(attempt_id=attempt,answers={question['id']:'Metres'}))
+    check(duplicate==dict(score=3,total=3,submitted=True),'Final score changed on retry')
+    api(student,begin,{},403)
+    print('Keyboard exam, draft resume, answer key exclusion, final grade and retry passed',flush=True)
     # A legacy attempt without a grading snapshot must show earned points only.
     exam, = fx.call('POST','/rest/v1/mm_exams',dict(organisation_id=org,course_id=course,
                        name='Family quiz',status='published',total_marks=50,duration_minutes=30))
@@ -88,6 +128,8 @@ def family_checks(manager, student, parent, base, fx):
         parent.get_by_role('heading',name='Exam results',exact=True).wait_for()
         verify_report(parent.locator('body').inner_text(),populated)
         if populated:
+            parent.get_by_text('3 / 3',exact=True).wait_for()
+            check('Metres per second' not in parent.locator('body').inner_text(),'Exam choice leaked')
             for label, count in [('late','1'),('absent','0')]:
                 cell = parent.locator('dt').filter(has_text=label).locator('xpath=../dd')
                 check(cell.inner_text()==count, 'Incorrect corrected attendance')
@@ -97,6 +139,7 @@ def family_checks(manager, student, parent, base, fx):
     parent.goto(family)
     parent.locator('a[href="?link='+first+'"]').click()
     report(True)
+    scan(parent,'family')
     student.goto(url)
     student.wait_for_url(base+'/dashboard')
     student.locator('[data-student-academy="'+org+'"]').wait_for()
