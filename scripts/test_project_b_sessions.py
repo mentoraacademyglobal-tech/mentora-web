@@ -95,6 +95,13 @@ class SafetyTests(unittest.TestCase):
     @patch.dict(sessions.os.environ, {'NEXT_PUBLIC_SUPABASE_URL': sessions.PROJECT,
         'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY':'sb_publishable_fixture',
         'mentora_m4_temporary':'synthetic'}, clear=True)
+    @patch.object(sessions.sys, 'argv', ['test', '--notices'])
+    def test_notices_failure_triggers_bans_and_suspensions(self):
+        self.check_run_failure('m4','project_b_notices.notices',3)
+
+    @patch.dict(sessions.os.environ, {'NEXT_PUBLIC_SUPABASE_URL': sessions.PROJECT,
+        'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY':'sb_publishable_fixture',
+        'mentora_m4_temporary':'synthetic'}, clear=True)
     @patch.object(sessions.sys, 'argv', ['test', '--recordings'])
     def test_recordings_failure_triggers_bans_and_suspensions(self):
         self.check_run_failure('m4','project_b_recordings.recordings')

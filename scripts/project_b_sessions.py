@@ -1,4 +1,4 @@
-"""Opt-in Project B browser checks. Run from the repository root with --run (M2), --m3, --m4, --recordings or --family.
+"""Opt-in Project B browser checks. Run from the repository root with --run (M2), --m3, --m4, --recordings, --notices or --family.
 
 Use clean, local Next builds. Never pass admin credentials to a portal, Chromium
 or a command argument. Only the new run's synthetic IDs can be changed.
@@ -324,7 +324,7 @@ def main():
     for name in ['DEBUG','PWDEBUG','GH_TOKEN','GITHUB_TOKEN']:
         os.environ.pop(name,None)
     call = admin_api(secret)
-    check(sys.argv[1:] in (['--check'], ['--run'], ['--m3'], ['--m4'], ['--recordings'], ['--family']), 'Use --check, --run, --m3, --m4, --recordings or --family')
+    check(sys.argv[1:] in (['--check'], ['--run'], ['--m3'], ['--m4'], ['--recordings'], ['--notices'], ['--family']), 'Use --check, --run, --m3, --m4, --recordings, --notices or --family')
     marker='preflight-'+secrets.token_hex(12)
     try:
         auth=call('GET','/auth/v1/admin/users?page=1&per_page=1&filter='+marker)
@@ -353,12 +353,12 @@ def main():
         browser=pw.chromium.launch(executable_path='/usr/bin/chromium',env=env)
         stack.callback(browser.close)
         browser_preflight(browser,bases['manager'])
-        milestone = {'--run':'m2','--m3':'m3','--m4':'m4','--recordings':'m4','--family':'m4'}[sys.argv[1]]
+        milestone = {'--run':'m2','--m3':'m3','--m4':'m4','--recordings':'m4','--notices':'m4','--family':'m4'}[sys.argv[1]]
         fx=Fixtures(call, milestone)
         print('Synthetic run',fx.tag,flush=True)
         try:
             family = sys.argv[1]=='--family'
-            fx.create(family=family)
+            fx.create(family=family or sys.argv[1]=="--notices")
             if family:
                 from project_b_family import family_checks
                 student, _ = login(browser, bases['student'], 'student', fx.users['student'], fx.orgs[0])
@@ -367,7 +367,9 @@ def main():
                 family_checks(manager, student, parent, bases['student'], fx)
                 logout(manager, student, refresh, bases)
             elif milestone in ('m3','m4'):
-                if sys.argv[1]=='--recordings':
+                if sys.argv[1]=='--notices':
+                    from project_b_notices import notices as run_checks
+                elif sys.argv[1]=='--recordings':
                     from project_b_recordings import recordings as run_checks
                 elif milestone=='m4':
                     from project_b_coursework import coursework as run_checks
@@ -375,7 +377,11 @@ def main():
                     from project_b_academics import academics as run_checks
                 student, _ = login(browser, bases['student'], 'student', fx.users['student'], fx.orgs[0])
                 manager, refresh = login(browser, bases['manager'], 'manager', fx.users['manager'], fx.orgs[0])
-                run_checks(manager, student, bases, fx, select)
+                if sys.argv[1]=='--notices':
+                    parent, _ = login(browser, bases['student'], 'parent', fx.users['parent'], fx.orgs[0])
+                    run_checks(manager, student, bases, fx, select, parent)
+                else:
+                    run_checks(manager, student, bases, fx, select)
                 logout(manager, student, refresh, bases)
             else:
                 journey(browser,bases,fx)
@@ -393,7 +399,7 @@ if __name__=='__main__':
         # Browser exceptions can include field input. Never print their messages.
         import traceback
         for frame in traceback.extract_tb(exc.__traceback__):
-            if Path(frame.filename).name in ('project_b_sessions.py','project_b_academics.py','project_b_coursework.py','project_b_recordings.py','project_b_family.py'):
+            if Path(frame.filename).name in ('project_b_sessions.py','project_b_academics.py','project_b_coursework.py','project_b_recordings.py','project_b_family.py','project_b_notices.py'):
                 print(Path(frame.filename).name, frame.name, frame.lineno)
         print('Stopped:',str(exc) if type(exc) is RuntimeError else type(exc).__name__)
         sys.exit(1)
