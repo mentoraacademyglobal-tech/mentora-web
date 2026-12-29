@@ -100,4 +100,12 @@ The owner supplied five true flags for verified links, academy isolation, progre
 
 The separate `python3 -B scripts/project_b_sessions.py --family` journey uses new parent, learner and manager accounts across two synthetic academies. It checks verified and revoked links, attendance corrections, recording totals, marks and feedback, an exam without a historical scale, academy switching, paused enrolment, suspension and logout. The cleanup handler rotates passwords, bans the three accounts and suspends all six memberships. Confirm the final cleanup status after any run.
 
-All 17 offline runner checks passed, including simulated failure cleanup. Chromium at 390 and 1366 pixels verified the report assertions against synthetic data. The hosted parent journey stopped before account creation because the temporary Project B admin binding was absent. Live authenticated verification remains open.
+All 17 offline runner checks passed, including simulated failure cleanup. Chromium at 390 and 1366 pixels verified the report assertions against synthetic data. The initial preflight stopped before creating accounts. The republished temporary key subsequently passed Project B Auth admin and REST checks.
+
+### Authenticated family results
+
+Run `m4-1ebf315bb11b0286` passed using local Student and Manager builds with live Project B authentication and database access. A parent signed in with no verified learners. An unverified link failed, and verification enabled the report. Corrected attendance showed one late and zero absent. The report showed one of one recordings completed, an assignment marked 8/10 with teacher feedback and a four-point exam result without an invented grading scale. Private answers, the recording source and an unpublished task stayed out of the displayed report. The learner could not open the parent page.
+
+The same family’s second academy showed no progress from the first. Pausing enrolment removed the class results. Suspending either membership denied the saved report URL and restoring it returned access. Revoking the link denied the saved URL again. All three users logged out. Project B rejected Manager refresh before cleanup.
+
+The runner rotated passwords and disabled the synthetic identities. Independent Auth and database reads confirmed all three bans and six suspended memberships. The two synthetic academies and their test records remain isolated for audit. The owner can revoke the temporary Project B key, remove its Cloud binding and republish. Announcements and messaging remain in M4.

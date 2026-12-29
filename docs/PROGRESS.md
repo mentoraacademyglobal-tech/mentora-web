@@ -2,7 +2,7 @@
 
 ## M4 family progress
 
-The owner confirmed key revocation. Cloud and runtime admin removal were verified. The [M4 report](M4-LEARNING.md) covers the new family page and academy-specific guardian policies. Local database and browser checks passed along with 158 Student tests, 19 script tests and 36 signed-out checks. All five Project B SQL flags matched. Both guardian functions denied anonymous access. The expanded checks passed 38 signed-out and 17 offline runner tests. The authenticated parent journey awaits a temporary Project B admin binding. No accounts were created at preflight.
+The owner confirmed revocation of the previous recording test key. Cloud and runtime removal were verified before the family checks. The [M4 report](M4-LEARNING.md) covers the new family page and academy-specific guardian policies. Local database and browser checks passed along with 158 Student tests, 19 script tests and 36 signed-out checks. All five Project B SQL flags matched. Both guardian functions denied anonymous access. The expanded checks passed 38 signed-out and 17 offline runner tests. The authenticated Project B parent journey passed, including two-academy isolation, suspension, link revocation and logout. Independent reads confirmed three banned test accounts and six suspended memberships. The family test key still needs owner revocation and Cloud removal.
 
 ## M4 recording delivery and progress
 
