@@ -162,3 +162,25 @@ test('Signed-out family report redirects to login',async()=>{
   assert.equal(response.status,307);
   assert.equal(new URL(response.headers.get('location'),'http://127.0.0.1:3001').pathname,'/login');
 });
+
+for(const [port,portal,status,paths] of [
+  [3000,'manager',403,['discussion','updates']],
+  [3001,'student',401,['forum/threads','forum/'+fixtureId+'/reply','forum/'+fixtureId+'/report','updates']]
+]){
+  for(const path of paths)test('Signed-out '+portal+' denies '+path,async()=>{
+    const response=await request('http://127.0.0.1:'+port+'/api/'+portal+'/'+path,{
+      method:'POST',headers:{'Content-Type':'application/json'},body:'{}'
+    });
+    assert.equal(response.status,status);
+  });
+}
+for(const rpc of ['mm_discussion','mm_updates']){
+  test('Project B denies anonymous '+rpc,async()=>{
+    const response=await request(project+'/rest/v1/rpc/'+rpc,{
+      method:'POST',headers:{apikey:key,'Content-Type':'application/json'},
+      body:JSON.stringify({p_org:fixtureId,p_role:'student',...(rpc==='mm_discussion'?{p_action:'list'}:{})})
+    });
+    assert.equal(response.status,401);
+    assert.equal((await response.json()).code,'42501');
+  });
+}

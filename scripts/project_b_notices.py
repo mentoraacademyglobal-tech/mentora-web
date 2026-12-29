@@ -56,6 +56,19 @@ def notices(manager, student, bases, fx, select, parent):
     def inbox(page):
         return page.get_by_role('region',name='Academy inbox')
 
+    def updates(page, count):
+        panel=inbox(page).get_by_role('region',name='Notifications')
+        panel.get_by_text('Notifications · '+str(count)+' unread',exact=True).wait_for()
+        return panel
+
+    updates(parent,2).locator('article').filter(has_text='Parent bulletin').get_by_role('button').click()
+    updates(parent,1)
+    parent.reload()
+    updates(parent,1)
+    updates(student,1)
+    updates(manager,1)
+    print('Guardian read persistence and independent staff and student notifications passed',flush=True)
+
     def send(page, text, reply=False):
         panel=inbox(page)
         if reply:
@@ -100,6 +113,7 @@ def notices(manager, student, bases, fx, select, parent):
     fx.change('manager',role='teacher')
     manager.reload()
     inbox(manager).get_by_text('Staff bulletin',exact=True).wait_for()
+    updates(manager,2).get_by_text('Announcement · Staff bulletin',exact=True).wait_for()
     if inbox(manager).get_by_text('Parent question',exact=True).count():
         raise RuntimeError('Staff role change retained admin messages')
     api('messages',dict(name='Denied',audience='students',status='draft'),403)
