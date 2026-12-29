@@ -1,4 +1,5 @@
 "use client";
+import Updates from '@/components/Updates';
 import { useEffect, useState } from "react";
 import AccessibleDialog from "@/components/ui/AccessibleDialog";
 import Link from "next/link";
@@ -19,7 +20,7 @@ export default function MobileNavDrawer({name}:{portal:"student";name:string;rol
     <div className="relative z-20 flex h-[60px] shrink-0 items-center justify-between bg-side px-4 text-white lg:hidden">
       <button type="button" onClick={()=>setOpen(true)} aria-label="Open student navigation" aria-expanded={open} className="flex h-10 w-10 items-center justify-center rounded-xl hover:bg-white/10"><Icon name="menu" className="h-5 w-5" /></button>
       <Link href="/dashboard" aria-label="Mentora dashboard"><MentoraLogo variant="horizontal" theme="dark" className="h-8 w-auto" priority /></Link>
-      <div className="flex items-center gap-1"><Link href="/messages" aria-label="Inbox" className="rounded-xl p-2 hover:bg-white/10"><Icon name="bell" /></Link><Link href="/profile" aria-label="Profile" className="flex h-8 w-8 items-center justify-center rounded-full bg-mint text-xs font-bold text-deep">{name.charAt(0).toUpperCase()}</Link></div>
+      <div className="flex items-center gap-1"><Link href="/messages" aria-label="Inbox" style={{position:"relative"}} className="rounded-xl p-2 hover:bg-white/10"><Icon name="bell" /><Updates badge/></Link><Link href="/profile" aria-label="Profile" className="flex h-8 w-8 items-center justify-center rounded-full bg-mint text-xs font-bold text-deep">{name.charAt(0).toUpperCase()}</Link></div>
     </div>
     <nav aria-label="Mobile quick links" className="flex shrink-0 gap-1.5 overflow-x-auto border-b border-line bg-card px-3 py-2 lg:hidden">
       {NAV.student.slice(0,5).map(item=><Link key={item.href} href={item.href} aria-current={item.href===active?"page":undefined} className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-[11px] font-bold ${item.href===active ? "bg-deep text-mint" : "text-slate-text"}`}><Icon name={item.icon} className="h-3.5 w-3.5" />{item.label}</Link>)}

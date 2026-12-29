@@ -1,4 +1,5 @@
 "use client";
+import Updates from '@/components/Updates';
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -24,7 +25,7 @@ export default function TopBar({ name }: Props) {
     </form>
     <div className="flex shrink-0 items-center gap-2">
       <span className="rounded-lg border border-line px-3 py-2 text-[11px] font-bold text-slate-text">ENG</span>
-      <Link href="/messages" aria-label="Inbox" title="Inbox" className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-card text-slate-text transition hover:bg-mist"><Icon name="mail" className="h-[17px] w-[17px]" /></Link>
+      <Link href="/messages" aria-label="Inbox" style={{position:"relative"}} title="Inbox" className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-card text-slate-text transition hover:bg-mist"><Icon name="mail" className="h-[17px] w-[17px]" /><Updates badge/></Link>
       <Link href="/schedule" aria-label="Upcoming lessons" title="Upcoming lessons" className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-card text-slate-text transition hover:bg-mist"><Icon name="bell" className="h-[17px] w-[17px]" /></Link>
       <Link href="/profile" className="ml-2 flex items-center gap-2.5 rounded-xl border border-line bg-card px-2 py-1.5 transition hover:bg-mist"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-deep text-sm font-bold text-mint">{name.charAt(0).toUpperCase()}</span><span className="max-w-[128px]"><strong className="block truncate text-xs leading-tight text-ink">{name}</strong><small className="text-[10px] text-slate-text">Student</small></span><Icon name="chevron-down" className="h-3 w-3 text-slate-text" /></Link>
     </div>

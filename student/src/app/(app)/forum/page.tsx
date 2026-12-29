@@ -30,7 +30,7 @@ export default async function ForumPage() {
     ? await supabase
         .from("mm_forum_threads")
         .select(`
-          id, name, description, course_id, created_at,
+          id, name, description, course_id, created_at, status,
           classes ( name )
         `)
         .eq("organisation_id", member.organisation_id)
@@ -84,7 +84,7 @@ export default async function ForumPage() {
                       <Icon name="chat" className="h-5 w-5" />
                     </span>
                     <div className="min-w-0">
-                      <h2 className="truncate text-sm font-extrabold text-ink">{thread.name}</h2>
+                      <h2 className="truncate text-sm font-extrabold text-ink">{thread.name}</h2>{thread.status==="closed"&&<span className="student-chip">Closed</span>}
                       <p className="mt-1 text-[11px] text-slate-text">
                         {new Date(thread.created_at).toLocaleDateString("en-LK")} · {clsName ? `Class: ${clsName}` : "Academy discussion"}
                       </p>

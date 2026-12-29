@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {managerFetch as sendRequest} from '@/lib/managerFetch';
 import type {Mail,Operation} from '@/lib/inbox';
+import Updates from './Updates';
 import styles from './Inbox.module.css';
 
 async function fetchMail(op:Operation,signal?:AbortSignal):Promise<Mail>{
@@ -41,6 +42,7 @@ export default function Inbox({link}:{link?:string}){
     setStatus('');
     try{
       setMail(await fetchMail({...op,link}));
+      window.dispatchEvent(new Event('mentora-updates'));
       setPage(op.action==='send'?0:op.page);
       if(op.action==='send'){
         setBody('');
@@ -71,6 +73,7 @@ export default function Inbox({link}:{link?:string}){
     <div role="status">{busy?'Updating inbox…':status}</div>
     {error&&<p role="alert">{error}</p>}
     {mail&&<>
+      <Updates link={link}/>
       <div className={styles.panel}>
         <h2>Announcements</h2>
         {!mail.notices.length&&<p>No announcements yet</p>}

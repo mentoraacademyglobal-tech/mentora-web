@@ -108,3 +108,16 @@ it('limits the student inbox to the selected student role and academy',async()=>
   expect(requests).toHaveLength(0);
   expect((await client.rpc('mm_inbox',args)).status).toBe(200);
 });
+
+it('restricts forum and notification RPCs to the displayed academy and learner role',async()=>{
+  const {client,requests}=fixture();
+  const args={p_org:first,p_role:'student'};
+  for(const rpc of ['mm_discussion','mm_updates']){
+    const input=rpc==='mm_updates'?{...args,p_link:null}:{...args,p_action:'report'};
+    for(const change of [{p_org:second},{p_role:'teacher'},rpc==='mm_updates'?{p_link:item}:{p_action:'hide'}]){
+      expect((await client.rpc(rpc,{...input,...change})).status).toBe(403);
+    }
+    expect((await client.rpc(rpc,input)).status).toBe(200);
+  }
+  expect(requests).toHaveLength(2);
+});

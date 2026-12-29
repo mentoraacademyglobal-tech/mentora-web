@@ -1,3 +1,4 @@
+import Moderation from "@/components/Moderation";
 import Inbox from "@/components/Inbox";
 import Marking from '@/components/Marking';
 import Attendance from '@/components/Attendance';
@@ -44,6 +45,11 @@ export default async function ManagerPage({params}:{params:Promise<{slug?:string
  if(slug.length!==1 || !Object.hasOwn(moduleBySlug,slug[0]))notFound();
  const mod=moduleBySlug[slug[0]];
  const {canWrite}=await requireModulePage(mod.slug);
+ if(mod.slug==='forum' && !demoMode){
+   const auth=await managerForRender();
+   if(!canWrite)notFound();
+   return <Moderation key={auth.organisationId} canReply={auth.role!=='content_manager'}/>;
+ }
  if(mod.slug==='attendance' && !demoMode)return <Attendance canWrite={canWrite}/>;
  const canReview=Boolean(mod.approval) && (demoMode || canReviewPayment((await managerForRender()).role));
  return <ModuleView canReview={canReview} key={mod.slug} mod={mod} canWrite={canWrite}/>;

@@ -1,3 +1,4 @@
+import Report from "@/components/forum/Report";
 import { one } from "@/lib/relations";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -96,6 +97,7 @@ export default async function ThreadDetailPage({ params }: { params: Promise<{ i
         <div className="whitespace-pre-wrap text-sm leading-relaxed text-ink">
           {thread.description}
         </div>
+        <Report thread={thread.id}/>
       </article>
 
       {/* Responses */}
@@ -146,6 +148,7 @@ export default async function ThreadDetailPage({ params }: { params: Promise<{ i
                 <div className="whitespace-pre-wrap text-xs leading-6 text-ink">
                   {post.content}
                 </div>
+                <Report thread={thread.id} post={post.id}/>
               </article>
             );
           })
