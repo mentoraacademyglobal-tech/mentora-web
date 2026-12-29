@@ -1,8 +1,10 @@
-# M4 learning delivery in progress
+# M4 staging checks complete
+
+The [final M4 report](M4-Final.md) records five passing rebuilt browser journeys, 22 accessibility scans, the hosted security audit and cleanup. All 48 identified M4 synthetic accounts were banned and all 96 memberships suspended. No test sessions or active refresh tokens remained. This checkpoint covers Project B only.
 
 ## M4 discussion moderation and notifications
 
-Project B passed the discussion migration, live moderation and notification tests and messaging regression checks. Independent checks confirmed five banned accounts, ten suspended memberships, zero sessions and zero active refresh tokens across the two runs. The [M4 report](M4-LEARNING.md) covers role restrictions, notification behavior and remaining accessibility and completion reviews.
+Project B passed the discussion migration, live moderation and notification tests and messaging regression checks. Independent checks confirmed five banned accounts, ten suspended memberships, zero sessions and zero active refresh tokens across the two runs. The [M4 report](M4-LEARNING.md) covers role restrictions, notification behavior and test evidence.
 
 ## M4 announcements and private messages
 
