@@ -1,4 +1,8 @@
-# M4 staging checks complete
+# M5 commerce in progress
+
+The [audit and first checkpoint](M5-COMMERCE.md) covers payments, orders, inventory, entitlements and reporting. Project B passed both M5 migrations and fixture rollback. Manager now reports five payment sources. Student store and checkout use a read-only video catalog separate from playback. Next address duplicate receipts, checkout retries, stock reservation and physical returns. Signed-in browser testing remains open.
+
+## M4 staging checks complete
 
 The [final M4 report](M4-Final.md) records five passing rebuilt browser journeys, 22 accessibility scans, the hosted security audit and cleanup. All 48 identified M4 synthetic accounts were banned and all 96 memberships suspended. No test sessions or active refresh tokens remained. This checkpoint covers Project B only.
 

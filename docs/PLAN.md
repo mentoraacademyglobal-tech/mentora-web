@@ -20,5 +20,5 @@ These are acceptance targets. Preserve database role identifiers. The Manager mo
 2. M2 user management, authentication and permissions passed the [scoped staging checks](M2-REPORT.md).
 3. [M3 academic management](M3-ACADEMICS.md) passed staging checks for enrolments, classes, teacher assignments, timetables, attendance and reports. Credential cleanup is recorded in the report.
 4. [M4 learning delivery and assessments](M4-LEARNING.md) passed the [Project B staging review](M4-Final.md) for coursework, recordings, exams, progress, family reporting, announcements, messaging and moderation.
-5. Complete payment, inventory, order, entitlement and reporting workflows using approved test integrations. Reconcile totals and retry behavior.
+5. [M5 commerce](M5-COMMERCE.md) is underway. Complete payment, inventory, order, entitlement and reporting workflows using approved test integrations. Reconcile totals and retry behavior.
 6. Release review requires repeatable installs, monitoring, restore drills, documentation, no unresolved Critical or High issues and separate production approval.
