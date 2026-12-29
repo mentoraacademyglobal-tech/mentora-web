@@ -31,7 +31,7 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
   const sources = [
     { table: "mm_tutes", title: "Study notes & tutes", key: "tutes", icon: "file" },
     { table: "mm_products", title: "Merchandise", key: "merchandise", icon: "cash" },
-    { table: "mm_videos", title: "Video on demand", key: "videos", icon: "video" }
+    { table: "mm_video_catalog", title: "Video on demand", key: "videos", icon: "video" }
   ] as const;
 
   const groups = await Promise.all(

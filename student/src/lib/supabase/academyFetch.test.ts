@@ -56,6 +56,7 @@ it.each([
   ['get_recording_playback','recordings',{p_recording:item}],
   ['save_recording_progress','recordings',{p_recording:item}],
   ['mm_create_purchase','mm_products',{p_item:item,p_type:'merchandise'}],
+  ['mm_create_purchase','mm_video_catalog',{p_item:item,p_type:'video'}],
   ['mm_order_printed_tute','mm_tutes',{p_item:item}],
   ['mm_quote_tute','mm_tutes',{p_item:item}],
   ['mm_can_download_tute','mm_tutes',{p_tute:item}]

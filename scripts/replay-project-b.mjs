@@ -106,7 +106,7 @@ try {
   // The original 25th routine remains installed but is no longer called by Manager.
   assert.equal((await query("select has_function_privilege('authenticated','public.mm_revenue_total()','execute') as present"))[0].present,true);
   const inventory = (await db.exec(await check('inventory'))).at(-1).rows[0];
-  assert.deepEqual(inventory,{expected_relations:57,expected_routines:33,missing_relations:[],
+  assert.deepEqual(inventory,{expected_relations:58,expected_routines:33,missing_relations:[],
     missing_invite_columns:[],missing_functions:['mm_attendance_report','mm_coursework','mm_discussion','mm_edit_lesson','mm_guardian_progress','mm_inbox','mm_payment_summary','mm_session_attendance','mm_student_heartbeat','mm_updates'],no_authenticated_overload:[]});
   const restored = await query(await check('project-b-recovery'));
   assert.deepEqual(restored.map(r=>[r.version,r.name,r.sql_bytes,r.statements_sha256]),manifest);
@@ -411,6 +411,15 @@ try {
   }
   assert.deepEqual((await db.exec(await check('inventory'))).at(-1).rows[0],{...inventory,missing_functions:[]});
   console.log('M5 reconciliation, permissions, retries and rollback passed twice');
+
+  stage='M5 video catalog';
+  const catalog=await readFile(new URL('../supabase/migrations/20261230000200_video_catalog_access.sql',import.meta.url),'utf8');
+  for(let i=0;i<2;i++){
+    assert.deepEqual((await db.exec(catalog)).at(-2).rows,[{
+      catalog_read_only:true,checkout_retry:true,entitlement:true,fixtures_rolled_back:true
+    }]);
+  }
+  console.log('M5 read-only catalog, checkout, approval and refund passed twice');
 
 
 } catch (e) {

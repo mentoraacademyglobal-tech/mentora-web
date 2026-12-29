@@ -11,7 +11,7 @@ const resources:Record<string,[string,string]>={
   mm_quote_tute:['mm_tutes','p_item'],
   mm_can_download_tute:['mm_tutes','p_tute'],
 };
-const purchases:Record<string,string>={class:'classes',recording:'recordings',video:'mm_videos',merchandise:'mm_products'};
+const purchases:Record<string,string>={class:'classes',recording:'recordings',video:'mm_video_catalog',merchandise:'mm_products'};
 const denied=()=>Response.json({code:'42501',message:'Check your selected academy.'},{status:403});
 const uuid=/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 
